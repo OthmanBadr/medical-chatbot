@@ -13,6 +13,8 @@ or vLLM on a GPU. No patient text leaves the deployment.
   booking offer.
 - Actions (list branches, specialties or doctors; book) → structured JSON whose
   IDs are checked against the hospital data.
+- Voice → speech in either language is transcribed by Whisper (open-weight) and
+  handled like typed text.
 
 **Live demo:** [notebooks/demo.ipynb](notebooks/demo.ipynb) runs every scenario
 below against the real models, with outputs saved.
@@ -260,6 +262,31 @@ python -m medical_chatbot.demo_ui
 Then open http://127.0.0.1:7860. The demo notebook opens the same window on
 Colab, with a temporary public link.
 
+### Voice input
+
+With the voice extra installed, the chat window also has a microphone:
+
+```powershell
+pip install -e ".[demo,voice]"
+python -m medical_chatbot.demo_ui
+```
+
+Speech is turned into text by Whisper, an open-weight speech model, run
+locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). The
+transcript is then sent like a typed message, so it goes through the same
+safety triage, retrieval and booking, and the patient sees what was heard.
+
+- Whisper detects the language itself. If it picks a third language for a
+  short or unclear clip (Egyptian Arabic heard as Persian, for example), the
+  clip is transcribed again as Arabic or English, whichever was more likely.
+- `WHISPER_MODEL` picks the size: `small` (default) runs on a laptop CPU;
+  `large-v3-turbo` is more accurate, especially for Arabic, and is what the
+  notebook uses on a GPU. The model downloads on first use.
+- Doctor names tolerate a near miss: when no name matches exactly, one a
+  letter off still does (Whisper heard "سرة" for "سارة"), and common Arabic
+  spelling variants (ة/ه, أ/إ/ا, ى/ي) count as the same.
+- Voice is input only: replies are shown as text.
+
 ### Configuration
 
 All settings are optional environment variables; defaults target local
@@ -274,6 +301,7 @@ Ollama. See [.env.example](.env.example).
 | `LLM_TIMEOUT_SECONDS` | `180` | Per model call |
 | `USE_TRIAGE_MODEL` | `true` | `false` = keyword rules only (one fewer model call) |
 | `MIN_SIMILARITY` | `0.35` | Dense retrieval cutoff, calibrated for the default embedding model |
+| `WHISPER_MODEL` | `small` | Speech-to-text model for voice input; `large-v3-turbo` on a GPU |
 
 ### Running on a GPU with vLLM
 
@@ -506,7 +534,7 @@ by code, which also handles "heart doctors", "دكتور قلب" and "ENT".
 python -m pytest -q
 ```
 
-273 tests run in about 3 seconds and need no model server. The model adapters
+283 tests run in about 3 seconds and need no model server. The model adapters
 are tested against a fake OpenAI-compatible server (`httpx.MockTransport`),
 which checks the requests sent, the parsing of replies, and the handling of
 failures (timeouts, invalid JSON, replies cut off by the token limit).
@@ -558,8 +586,8 @@ was checked by running the app against real models.
   workers; a production deployment would use Redis or a database.
 - **Bookings are validated, not stored.** A `ready` booking returns verified
   IDs; there is no scheduling system or appointment times.
-- **No voice yet.** Speech input is an optional part of the brief that is not
-  implemented.
+- **Voice is input only.** Replies are text; good open-weight Arabic
+  text-to-speech voices are still weak.
 
 ---
 
@@ -570,6 +598,7 @@ src/medical_chatbot/
   api/          FastAPI app and routes
   bootstrap.py  builds the production app from settings
   demo_ui.py    Gradio chat window for demos
+  voice.py      speech-to-text for voice input (Whisper)
   config.py     environment-variable settings
   chat/         request/response contracts, session store
   domain/       hospital data models
@@ -583,5 +612,5 @@ docs/           decisions.md: choices, alternatives and measurements
 notebooks/      demo.ipynb: the live demo, runnable on Colab
 scripts/        compare_models.py: scores chat models on evals/cases.json
 evals/          cases.json: the shared test cases for model comparison
-tests/          273 tests, no model server needed
+tests/          283 tests, no model server needed
 ```

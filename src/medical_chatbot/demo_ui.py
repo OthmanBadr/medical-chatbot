@@ -3,7 +3,8 @@
 The window only calls ``POST /api/v1/chat`` and formats the reply, so it shows
 exactly what the API returns. Run it locally with
 ``python -m medical_chatbot.demo_ui`` (needs ``pip install -e ".[demo]"``), or
-call :func:`build_chat_ui` from a notebook.
+call :func:`build_chat_ui` from a notebook. With ``.[voice]`` installed, a
+microphone turns speech into a message with Whisper.
 """
 
 import json
@@ -16,6 +17,11 @@ from medical_chatbot.safety.text import detect_language
 
 SendMessage = Callable[[str, str], dict]
 """Send ``(session_id, message)`` to the chat API and return the JSON reply."""
+
+Transcribe = Callable[[str], str]
+"""Turn the recording at a file path into text."""
+
+THINKING = {"en": "Thinking…", "ar": "…جاري التفكير"}
 
 URGENCY_LABELS = {
     "routine": {"en": "🟢 Routine", "ar": "🟢 عادي"},
@@ -164,11 +170,13 @@ def build_chat_ui(
     *,
     title: str = "Al Raya Medical Group assistant",
     names: Names | None = None,
+    transcribe: Transcribe | None = None,
 ):
     """Build the Gradio app. Each browser tab gets its own chat session.
 
     Branch and specialty names are read from the configured hospital dataset
-    unless ``names`` is given.
+    unless ``names`` is given. With ``transcribe``, a microphone is shown: the
+    transcript is sent like a typed message, so the patient sees what was heard.
     """
     import gradio as gr  # optional dependency, imported only when used
 
@@ -182,7 +190,7 @@ def build_chat_ui(
         message = message.strip()
         if not message:
             return "", history
-        thinking = "…جاري التفكير" if detect_language(message) is Language.ARABIC else "Thinking…"
+        thinking = THINKING["ar" if detect_language(message) is Language.ARABIC else "en"]
         return "", history + [
             {"role": "user", "content": message},
             {"role": "assistant", "content": thinking},
@@ -190,7 +198,8 @@ def build_chat_ui(
 
     def answer(history: list, session_id: str):
         """Replace the placeholder with the API's reply."""
-        if not history or history[-1]["role"] != "assistant":
+        # Only a turn add_message just started; an empty message adds none.
+        if not history or message_text(history[-1]["content"]) not in THINKING.values():
             return history
         message = message_text(history[-2]["content"])
         language = detect_language(message).value
@@ -213,12 +222,36 @@ def build_chat_ui(
         with gr.Row():
             send_button = gr.Button("Send", variant="primary")
             reset_button = gr.Button("New conversation")
+        if transcribe is not None:
+            microphone = gr.Audio(
+                sources=["microphone", "upload"],
+                type="filepath",
+                label="Or speak, in English or Arabic / أو تحدّث بالعربية أو الإنجليزية",
+            )
         gr.Examples(EXAMPLES, inputs=message)
 
         for trigger in (message.submit, send_button.click):
             trigger(add_message, [message, chatbot], [message, chatbot]).then(
                 answer, [chatbot, session], chatbot
             )
+
+        if transcribe is not None:
+
+            def heard(audio_path: str | None) -> str:
+                if not audio_path:
+                    return ""
+                try:
+                    return transcribe(audio_path)
+                except Exception as exc:  # e.g. an unreadable recording
+                    gr.Warning(f"Could not transcribe the recording: {exc}")
+                    return ""
+
+            for trigger in (microphone.stop_recording, microphone.upload):
+                trigger(heard, microphone, message).then(
+                    add_message, [message, chatbot], [message, chatbot]
+                ).then(answer, [chatbot, session], chatbot).then(
+                    lambda: None, None, microphone  # clear it for the next recording
+                )
         reset_button.click(lambda: ([], _new_session_id()), None, [chatbot, session])
     return demo
 
@@ -228,6 +261,8 @@ def main() -> None:
     from fastapi.testclient import TestClient
 
     from medical_chatbot.bootstrap import create_production_app
+    from medical_chatbot.config import Settings
+    from medical_chatbot.voice import WhisperTranscriber, whisper_available
 
     client = TestClient(create_production_app())
 
@@ -236,7 +271,11 @@ def main() -> None:
             "/api/v1/chat", json={"session_id": session_id, "message": message}
         ).json()
 
-    build_chat_ui(send).launch(css=CSS)
+    settings = Settings.from_env()
+    transcribe = None
+    if whisper_available():
+        transcribe = WhisperTranscriber(settings.whisper_model).transcribe
+    build_chat_ui(send, transcribe=transcribe).launch(css=CSS)
 
 
 if __name__ == "__main__":
