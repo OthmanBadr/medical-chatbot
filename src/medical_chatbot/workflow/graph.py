@@ -1,5 +1,6 @@
 """Controlled LangGraph workflow for medical and hospital action requests."""
 
+import logging
 from collections.abc import Sequence
 from typing import Literal, cast
 
@@ -29,7 +30,7 @@ from medical_chatbot.chat import (
     Urgency,
 )
 from medical_chatbot.domain import Branch, Doctor, Specialty
-from medical_chatbot.knowledge import MedicalRetriever
+from medical_chatbot.knowledge import MedicalRetriever, RetrievedPassage
 from medical_chatbot.llm import (
     IntentClassifier,
     MedicalResponder,
@@ -37,7 +38,7 @@ from medical_chatbot.llm import (
     RecentTurnsQueryRewriter,
 )
 from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
-from medical_chatbot.safety.text import tokenize
+from medical_chatbot.safety.text import detect_language, tokenize
 from medical_chatbot.services import (
     EntityNotFoundError,
     HospitalDirectory,
@@ -47,6 +48,8 @@ from medical_chatbot.services import (
 from medical_chatbot.services.entity_resolver import EntityResolution
 from medical_chatbot.workflow.state import ChatState
 
+
+logger = logging.getLogger(__name__)
 
 AFFIRMATIVE_REPLIES = frozenset(
     token
@@ -118,6 +121,7 @@ class ChatWorkflow:
                 "medical": "retrieve_medical_context",
                 "action": "handle_action",
                 "small_talk": "small_talk_response",
+                "unavailable": "save_history",
             },
         )
         builder.add_edge("small_talk_response", "save_history")
@@ -172,7 +176,16 @@ class ChatWorkflow:
 
     def _classify_intent(self, state: ChatState) -> dict:
         request = state["request"]
-        result = self._classifier.classify(request.message, state["history"])
+        try:
+            result = self._classifier.classify(request.message, state["history"])
+        except Exception:
+            # Safety rules have already run, so an emergency is still caught.
+            logger.warning("intent classifier failed", exc_info=True)
+            language = detect_language(request.message)
+            return {
+                "intent_result": IntentResult(intent=Intent.UNKNOWN, language=language),
+                "response": self._unavailable_response(language),
+            }
         result = self._continue_conversation(
             result,
             request.message,
@@ -212,7 +225,9 @@ class ChatWorkflow:
     @staticmethod
     def _route_intent(
         state: ChatState,
-    ) -> Literal["medical", "action", "small_talk"]:
+    ) -> Literal["medical", "action", "small_talk", "unavailable"]:
+        if state.get("response") is not None:
+            return "unavailable"
         intent = state["intent_result"].intent
         if intent is Intent.MEDICAL_QUESTION:
             return "medical"
@@ -253,11 +268,17 @@ class ChatWorkflow:
         request = state["request"]
         passages = state["passages"]
         if passages:
-            response = self._medical_responder.generate(
-                request.message,
-                state["history"],
-                passages,
-            )
+            try:
+                response = self._medical_responder.generate(
+                    request.message,
+                    state["history"],
+                    passages,
+                )
+            except Exception:
+                logger.warning("medical responder failed", exc_info=True)
+                response = self._passage_fallback_response(
+                    state["intent_result"].language, passages[0]
+                )
         else:
             response = self._no_context_response(state["intent_result"].language)
         response = self._with_booking_suggestion(response)
@@ -639,6 +660,9 @@ class ChatWorkflow:
             return ConversationState(booking=booking, booking_offered=True)
 
         if isinstance(response, MessageResponse):
+            if state["intent_result"].intent is Intent.UNKNOWN:
+                # The model was unavailable: keep any half-finished booking.
+                return conversation
             return ConversationState(booking=booking)
 
         if response.action is ActionName.BOOK_APPOINTMENT:
@@ -717,6 +741,42 @@ class ChatWorkflow:
                 ClarificationOption(id=candidate.id, name=candidate.name)
                 for candidate in candidates
             ],
+        )
+
+    @staticmethod
+    def _unavailable_response(language: Language) -> MessageResponse:
+        answer = ChatWorkflow._text(
+            language,
+            en=(
+                "Sorry, I'm having trouble understanding requests right now. "
+                "Please try again in a moment. If this is an emergency, call "
+                "123 in Egypt or 997 in Saudi Arabia."
+            ),
+            ar=(
+                "عذرًا، أواجه صعوبة في فهم الطلبات حاليًا. يرجى المحاولة بعد "
+                "قليل. إذا كانت حالة طارئة، اتصل بالرقم 123 في مصر أو 997 في "
+                "السعودية."
+            ),
+        )
+        return MessageResponse(language=language, answer=answer)
+
+    @staticmethod
+    def _passage_fallback_response(
+        language: Language,
+        passage: RetrievedPassage,
+    ) -> MedicalResponse:
+        """Answer with approved passage text when generation is unavailable."""
+        intro = ChatWorkflow._text(
+            language,
+            en=f"Here is our general guidance on {passage.topic}:",
+            ar=f"إليك إرشاداتنا العامة حول {passage.topic}:",
+        )
+        return MedicalResponse(
+            language=language,
+            answer=f"{intro} {passage.content}",
+            urgency=Urgency.ROUTINE,
+            suggested_specialty_id=passage.recommended_specialty_id,
+            sources=[passage.id],
         )
 
     @staticmethod

@@ -3,9 +3,12 @@ from pathlib import Path
 import pytest
 
 from medical_chatbot.chat import (
+    ActionName,
     ActionResponse,
     ActionStatus,
+    BookingDraft,
     ChatRequest,
+    ConversationState,
     InMemorySessionStore,
     Intent,
     IntentResult,
@@ -616,3 +619,86 @@ def test_injected_query_rewriter_drives_retrieval() -> None:
 
     assert rewriter.calls == [("It hurts behind my eyes", 0)]
     assert response.sources == ["test_headache_en"]
+
+
+class FailingClassifier:
+    def classify(self, message, history):
+        raise RuntimeError("model server unreachable")
+
+
+class FailingResponder:
+    def generate(self, message, history, context):
+        raise RuntimeError("model server unreachable")
+
+
+def test_classifier_outage_returns_a_polite_message_with_emergency_numbers() -> None:
+    store = InMemorySessionStore()
+    workflow = ChatWorkflow(
+        classifier=FailingClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    response = chat(workflow, "session_outage", "عايز أحجز موعد")
+
+    assert isinstance(response, MessageResponse)
+    assert response.language is Language.ARABIC
+    assert "123" in response.answer and "997" in response.answer
+
+
+def test_classifier_outage_keeps_a_half_finished_booking() -> None:
+    store = InMemorySessionStore()
+    draft = ConversationState(
+        booking=BookingDraft(doctor_id="doctor_sarah_hassan"),
+        pending_action=ActionName.BOOK_APPOINTMENT,
+    )
+    store.save_state("session_keep", draft)
+    workflow = ChatWorkflow(
+        classifier=FailingClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    chat(workflow, "session_keep", "Cairo")
+
+    assert store.get_state("session_keep") == draft
+
+
+def test_emergency_is_caught_even_when_the_classifier_is_down() -> None:
+    workflow = ChatWorkflow(
+        classifier=FailingClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+    )
+
+    response = chat(
+        workflow, "session_outage_emergency", "I have chest pain and difficulty breathing"
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.urgency is Urgency.EMERGENCY
+
+
+def test_responder_outage_falls_back_to_the_approved_passage() -> None:
+    workflow = build_workflow_with_responder(FailingResponder())
+
+    response = chat(workflow, "session_responder_down", "I have a headache")
+
+    assert isinstance(response, MedicalResponse)
+    assert "Test-only placeholder context." in response.answer
+    assert response.sources == ["test_headache_en"]
+    assert "book" in response.answer.lower()
