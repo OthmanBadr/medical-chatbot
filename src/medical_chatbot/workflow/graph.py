@@ -25,6 +25,7 @@ from medical_chatbot.chat import (
 from medical_chatbot.domain import LocalizedText
 from medical_chatbot.knowledge import MedicalRetriever
 from medical_chatbot.llm import IntentClassifier, MedicalResponder
+from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
 from medical_chatbot.services import (
     HospitalDirectory,
     HospitalEntityResolver,
@@ -43,6 +44,7 @@ class ChatWorkflow:
         medical_retriever: MedicalRetriever,
         medical_responder: MedicalResponder,
         directory: HospitalDirectory,
+        safety_triage: SafetyTriageService,
         resolver: HospitalEntityResolver | None = None,
         session_store: SessionStore | None = None,
     ) -> None:
@@ -50,6 +52,7 @@ class ChatWorkflow:
         self._medical_retriever = medical_retriever
         self._medical_responder = medical_responder
         self._directory = directory
+        self._safety_triage = safety_triage
         self._resolver = resolver or HospitalEntityResolver(directory)
         self._session_store = session_store or InMemorySessionStore()
         self._graph = self._build_graph()
@@ -62,6 +65,8 @@ class ChatWorkflow:
     def _build_graph(self):
         builder = StateGraph(ChatState)
         builder.add_node("load_history", self._load_history)
+        builder.add_node("safety_triage", self._run_safety_triage)
+        builder.add_node("emergency_response", self._emergency_response)
         builder.add_node("classify_intent", self._classify_intent)
         builder.add_node("retrieve_medical_context", self._retrieve_medical_context)
         builder.add_node("generate_medical_response", self._generate_medical_response)
@@ -69,7 +74,16 @@ class ChatWorkflow:
         builder.add_node("save_history", self._save_history)
 
         builder.add_edge(START, "load_history")
-        builder.add_edge("load_history", "classify_intent")
+        builder.add_edge("load_history", "safety_triage")
+        builder.add_conditional_edges(
+            "safety_triage",
+            self._route_triage,
+            {
+                "emergency": "emergency_response",
+                "continue": "classify_intent",
+            },
+        )
+        builder.add_edge("emergency_response", "save_history")
         builder.add_conditional_edges(
             "classify_intent",
             self._route_intent,
@@ -87,6 +101,42 @@ class ChatWorkflow:
     def _load_history(self, state: ChatState) -> dict:
         request = state["request"]
         return {"history": self._session_store.get_history(request.session_id)}
+
+    def _run_safety_triage(self, state: ChatState) -> dict:
+        request = state["request"]
+        triage = self._safety_triage.evaluate(request.message, state["history"])
+        return {"triage": triage}
+
+    @staticmethod
+    def _route_triage(state: ChatState) -> Literal["emergency", "continue"]:
+        if state["triage"].level is TriageLevel.EMERGENCY:
+            return "emergency"
+        return "continue"
+
+    def _emergency_response(self, state: ChatState) -> dict:
+        triage = state["triage"]
+        answer = self._text(
+            triage.language,
+            en=(
+                "These symptoms may need immediate medical attention. Call your "
+                "local emergency number now (123 in Egypt, 997 in Saudi Arabia) "
+                "or go to the nearest emergency department. Do not wait for a "
+                "regular appointment."
+            ),
+            ar=(
+                "قد تتطلب هذه الأعراض عناية طبية فورية. اتصل برقم الطوارئ المحلي "
+                "الآن (123 في مصر، 997 في السعودية) أو توجّه إلى أقرب قسم طوارئ. "
+                "لا تنتظر موعدًا عاديًا."
+            ),
+        )
+        response = MedicalResponse(
+            language=triage.language,
+            answer=answer,
+            urgency=Urgency.EMERGENCY,
+            suggested_specialty_id=None,
+            sources=triage.matched_rule_ids,
+        )
+        return {"response": response}
 
     def _classify_intent(self, state: ChatState) -> dict:
         request = state["request"]
@@ -119,7 +169,40 @@ class ChatWorkflow:
             )
         else:
             response = self._no_context_response(state["intent_result"].language)
-        return {"response": response}
+        return {"response": self._apply_urgent_triage(response, state["triage"])}
+
+    def _apply_urgent_triage(
+        self,
+        response: MedicalResponse,
+        triage: SafetyTriageResult,
+    ) -> MedicalResponse:
+        """Raise a routine answer when triage found urgent warning signs."""
+        if triage.level is not TriageLevel.URGENT:
+            return response
+        if response.urgency in {Urgency.URGENT, Urgency.EMERGENCY}:
+            return response
+
+        notice = self._text(
+            response.language,
+            en=(
+                "Some of the symptoms you describe should be checked by a doctor "
+                "soon, ideally today."
+            ),
+            ar="بعض الأعراض التي تصفها تستدعي فحصًا من طبيب قريبًا، ويُفضّل اليوم.",
+        )
+        new_rule_ids = [
+            rule_id
+            for rule_id in triage.matched_rule_ids
+            if rule_id not in response.sources
+        ]
+        sources = [*response.sources, *new_rule_ids]
+        return response.model_copy(
+            update={
+                "answer": f"{notice} {response.answer}",
+                "urgency": Urgency.URGENT,
+                "sources": sources,
+            }
+        )
 
     def _handle_action(self, state: ChatState) -> dict:
         intent = state["intent_result"].intent

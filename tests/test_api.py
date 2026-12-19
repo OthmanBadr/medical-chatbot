@@ -7,6 +7,7 @@ from medical_chatbot.chat import InMemorySessionStore, Language
 from medical_chatbot.knowledge import MockMedicalRetriever, RetrievedPassage
 from medical_chatbot.llm import MockIntentClassifier, MockMedicalResponder
 from medical_chatbot.services import HospitalDirectory
+from medical_chatbot.safety import KeywordSafetyRuleEngine, SafetyTriageService
 from medical_chatbot.workflow import ChatWorkflow
 
 
@@ -17,6 +18,12 @@ DATASET_PATH = (
     / "hospital"
     / "hospital_dataset.json"
 )
+SAFETY_RULES_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "data"
+    / "knowledge_base"
+    / "safety_rules.json"
+)
 
 
 def chat_client(*, passages: list[RetrievedPassage] | None = None) -> TestClient:
@@ -26,6 +33,9 @@ def chat_client(*, passages: list[RetrievedPassage] | None = None) -> TestClient
         medical_retriever=MockMedicalRetriever(passages or []),
         medical_responder=MockMedicalResponder(),
         directory=directory,
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
         session_store=InMemorySessionStore(),
     )
     return TestClient(create_app(directory=directory, workflow=workflow))

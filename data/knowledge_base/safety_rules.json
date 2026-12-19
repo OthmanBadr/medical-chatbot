@@ -1,0 +1,156 @@
+{
+  "rules": [
+    {
+      "id": "chest_pain_with_breathing_difficulty",
+      "level": "emergency",
+      "description": "Chest pain or pressure together with difficulty breathing.",
+      "required_groups": [
+        {
+          "en": ["chest pain", "chest pressure", "chest tightness", "tight chest", "pain in my chest", "pressure in my chest"],
+          "ar": ["ألم في الصدر", "ألم في صدري", "ألم بالصدر", "وجع في الصدر", "وجع في صدري", "ضغط في الصدر", "ضيق في الصدر"]
+        },
+        {
+          "en": ["difficulty breathing", "trouble breathing", "shortness of breath", "short of breath", "hard to breathe", "can't breathe", "struggling to breathe"],
+          "ar": ["صعوبة في التنفس", "ضيق في التنفس", "ضيق تنفس", "لا أستطيع التنفس", "مش قادر أتنفس"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "severe_breathing_difficulty",
+      "level": "emergency",
+      "description": "Inability to breathe or gasping for air.",
+      "required_groups": [
+        {
+          "en": ["can't breathe", "struggling to breathe", "gasping for air", "choking"],
+          "ar": ["لا أستطيع التنفس", "مش قادر أتنفس", "أختنق", "اختناق"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "chest_pain",
+      "level": "urgent",
+      "description": "Chest pain or pressure without other emergency signs.",
+      "required_groups": [
+        {
+          "en": ["chest pain", "chest pressure", "chest tightness", "tight chest", "pain in my chest", "pressure in my chest"],
+          "ar": ["ألم في الصدر", "ألم في صدري", "ألم بالصدر", "وجع في الصدر", "وجع في صدري", "ضغط في الصدر", "ضيق في الصدر"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "breathing_difficulty",
+      "level": "urgent",
+      "description": "Shortness of breath without other emergency signs.",
+      "required_groups": [
+        {
+          "en": ["difficulty breathing", "trouble breathing", "shortness of breath", "short of breath", "hard to breathe"],
+          "ar": ["صعوبة في التنفس", "ضيق في التنفس", "ضيق تنفس"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "loss_of_consciousness",
+      "level": "emergency",
+      "description": "Fainting, passing out, or unresponsiveness.",
+      "required_groups": [
+        {
+          "en": ["passed out", "fainted", "lost consciousness", "unconscious", "blacked out", "unresponsive"],
+          "ar": ["فقدت الوعي", "فقد الوعي", "أغمي علي", "أغمي عليه", "مغمى عليه", "إغماء"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "stroke_warning_signs",
+      "level": "emergency",
+      "description": "Sudden weakness, numbness, speech difficulty, or facial drooping.",
+      "required_groups": [
+        {
+          "en": ["face drooping", "facial drooping", "slurred speech", "sudden weakness", "sudden numbness", "can't speak", "can't move my arm", "sudden confusion", "sudden vision loss"],
+          "ar": ["ارتخاء في الوجه", "تلعثم في الكلام", "ثقل في اللسان", "صعوبة في الكلام", "ضعف مفاجئ", "تنميل مفاجئ", "فقدان مفاجئ للرؤية", "لا أستطيع الكلام"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "severe_bleeding",
+      "level": "emergency",
+      "description": "Heavy or uncontrolled bleeding, or vomiting or coughing up blood.",
+      "required_groups": [
+        {
+          "en": ["heavy bleeding", "severe bleeding", "uncontrolled bleeding", "bleeding won't stop", "can't stop the bleeding", "vomiting blood", "coughing up blood"],
+          "ar": ["نزيف شديد", "نزيف حاد", "نزيف لا يتوقف", "النزيف لا يتوقف", "نزيف مستمر", "تقيؤ دم", "استفراغ دم", "كحة بدم"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "seizure",
+      "level": "emergency",
+      "description": "Seizure or convulsions.",
+      "required_groups": [
+        {
+          "en": ["seizure", "convulsions", "convulsing"],
+          "ar": ["تشنجات", "تشنج", "نوبة صرع"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "suicidal_thoughts",
+      "level": "emergency",
+      "description": "Thoughts of suicide or self-harm.",
+      "required_groups": [
+        {
+          "en": ["kill myself", "suicide", "suicidal", "end my life", "want to die", "hurt myself"],
+          "ar": ["أنتحر", "انتحار", "أقتل نفسي", "أنهي حياتي", "أؤذي نفسي", "أريد أن أموت", "عايز أموت"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "severe_allergic_reaction",
+      "level": "emergency",
+      "description": "Throat, tongue, or lip swelling suggesting a severe allergic reaction.",
+      "required_groups": [
+        {
+          "en": ["throat swelling", "throat is closing", "swollen throat", "swollen tongue", "swelling of my lips", "anaphylaxis"],
+          "ar": ["تورم في الحلق", "تورم الحلق", "تورم اللسان", "تورم في الشفاه", "صدمة تحسسية", "حساسية شديدة"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "sudden_severe_headache",
+      "level": "emergency",
+      "description": "A sudden, severe, or worst-ever headache.",
+      "required_groups": [
+        {
+          "en": ["worst headache", "sudden severe headache", "thunderclap headache"],
+          "ar": ["أسوأ صداع", "صداع مفاجئ شديد", "صداع شديد مفاجئ"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    },
+    {
+      "id": "fever_with_stiff_neck",
+      "level": "emergency",
+      "description": "Fever together with a stiff neck.",
+      "required_groups": [
+        {
+          "en": ["fever", "high temperature"],
+          "ar": ["حمى", "سخونة", "حرارة مرتفعة", "ارتفاع في الحرارة", "ارتفاع الحرارة"]
+        },
+        {
+          "en": ["stiff neck", "neck stiffness", "neck is stiff"],
+          "ar": ["تيبس في الرقبة", "تيبس الرقبة", "تصلب الرقبة", "تصلب في الرقبة"]
+        }
+      ],
+      "source_url": "https://medlineplus.gov/ency/article/001927.htm"
+    }
+  ]
+}

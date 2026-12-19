@@ -9,10 +9,12 @@ from medical_chatbot.chat import (
     IntentResult,
     Language,
     MedicalResponse,
+    Urgency,
 )
 from medical_chatbot.knowledge import MockMedicalRetriever, RetrievedPassage
 from medical_chatbot.llm import MockIntentClassifier, MockMedicalResponder
 from medical_chatbot.services import HospitalDirectory
+from medical_chatbot.safety import KeywordSafetyRuleEngine, SafetyTriageService
 from medical_chatbot.workflow import ChatWorkflow
 
 
@@ -21,6 +23,12 @@ DATASET_PATH = (
     / "data"
     / "hospital"
     / "hospital_dataset.json"
+)
+SAFETY_RULES_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "data"
+    / "knowledge_base"
+    / "safety_rules.json"
 )
 
 
@@ -31,6 +39,9 @@ def build_workflow(*, passages: list[RetrievedPassage] | None = None):
         medical_retriever=MockMedicalRetriever(passages or []),
         medical_responder=MockMedicalResponder(),
         directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
         session_store=store,
     )
     return workflow, store
@@ -168,6 +179,9 @@ def test_follow_up_turn_receives_previous_session_history() -> None:
         medical_retriever=MockMedicalRetriever([]),
         medical_responder=MockMedicalResponder(),
         directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
         session_store=store,
     )
 
@@ -176,3 +190,84 @@ def test_follow_up_turn_receives_previous_session_history() -> None:
 
     assert classifier.history_lengths == [0, 2]
 
+
+
+class RecordingRetriever(MockMedicalRetriever):
+    def __init__(self, passages: list[RetrievedPassage]) -> None:
+        super().__init__(passages)
+        self.calls = 0
+
+    def retrieve(self, query, language, limit=3):
+        self.calls += 1
+        return super().retrieve(query, language, limit)
+
+
+def test_emergency_bypasses_classification_and_retrieval() -> None:
+    classifier = RecordingClassifier()
+    retriever = RecordingRetriever([])
+    store = InMemorySessionStore()
+    workflow = ChatWorkflow(
+        classifier=classifier,
+        medical_retriever=retriever,
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_emergency",
+            message="I want to book a cardiologist, I have chest pain and can't breathe",
+        )
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.urgency is Urgency.EMERGENCY
+    assert response.suggested_specialty_id is None
+    assert "chest_pain_with_breathing_difficulty" in response.sources
+    assert "book" not in response.answer.casefold()
+    assert classifier.history_lengths == []
+    assert retriever.calls == 0
+    assert len(store.get_history("session_emergency")) == 2
+
+
+def test_arabic_emergency_answers_in_arabic() -> None:
+    workflow, _ = build_workflow()
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_emergency_ar",
+            message="عندي ألم في الصدر من الصباح وأحس بضيق في التنفس",
+        )
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.language is Language.ARABIC
+    assert response.urgency is Urgency.EMERGENCY
+    assert "الطوارئ" in response.answer
+
+
+def test_urgent_triage_raises_routine_medical_answer() -> None:
+    passage = RetrievedPassage(
+        id="test_chest_en",
+        language=Language.ENGLISH,
+        topic="chest pain",
+        content="Test-only placeholder context.",
+        keywords=["chest", "pain"],
+    )
+    workflow, _ = build_workflow(passages=[passage])
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_urgent",
+            message="I get chest pain when I climb stairs",
+        )
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.urgency is Urgency.URGENT
+    assert response.answer.startswith("Some of the symptoms")
+    assert response.sources == ["test_chest_en", "chest_pain"]
