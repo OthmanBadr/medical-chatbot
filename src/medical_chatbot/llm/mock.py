@@ -11,7 +11,7 @@ from medical_chatbot.chat import (
     MedicalResponse,
     Urgency,
 )
-from medical_chatbot.llm.interfaces import RetrievedPassage
+from medical_chatbot.knowledge import RetrievedPassage
 
 
 ARABIC_CHARACTER = re.compile(r"[\u0600-\u06ff]")

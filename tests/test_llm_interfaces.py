@@ -11,8 +11,8 @@ from medical_chatbot.llm import (
     MedicalResponder,
     MockIntentClassifier,
     MockMedicalResponder,
-    RetrievedPassage,
 )
+from medical_chatbot.knowledge import RetrievedPassage
 
 
 def test_mock_adapters_satisfy_application_protocols() -> None:
@@ -56,7 +56,10 @@ def test_mock_medical_responder_returns_grounding_sources() -> None:
         context=[
             RetrievedPassage(
                 id="kb_headache_en",
+                language=Language.ENGLISH,
                 content="Demonstration medical context.",
+                topic="headache",
+                keywords=["headache"],
             )
         ],
     )

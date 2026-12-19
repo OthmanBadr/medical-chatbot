@@ -1,17 +1,9 @@
 """Application-specific capabilities required from language models."""
 
-from dataclasses import dataclass
 from typing import Protocol, Sequence, runtime_checkable
 
 from medical_chatbot.chat import ConversationMessage, IntentResult, MedicalResponse
-
-
-@dataclass(frozen=True, slots=True)
-class RetrievedPassage:
-    """A small piece of medical knowledge supplied to response generation."""
-
-    id: str
-    content: str
+from medical_chatbot.knowledge import RetrievedPassage
 
 
 @runtime_checkable
