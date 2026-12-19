@@ -14,6 +14,10 @@ or vLLM on a GPU. No patient text leaves the deployment.
 - Actions (list branches, specialties or doctors; book) → structured JSON whose
   IDs are checked against the hospital data.
 
+**Live demo:** [notebooks/demo.ipynb](notebooks/demo.ipynb) runs every scenario
+below against the real models, with outputs saved.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/OthmanBadr/medical-chatbot/blob/main/notebooks/demo.ipynb)
+
 The reasoning behind each choice, with measurements, is in
 [docs/decisions.md](docs/decisions.md).
 
@@ -506,5 +510,6 @@ src/medical_chatbot/
   workflow/     the LangGraph conversation workflow
 data/           fictional hospital data, knowledge base, safety rules
 docs/           decisions.md: choices, alternatives and measurements
+notebooks/      demo.ipynb: the live demo, runnable on Colab
 tests/          236 tests, no model server needed
 ```
