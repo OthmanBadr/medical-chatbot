@@ -130,7 +130,7 @@ first for only 5 of the 9 probe questions. Every miss was dialect or slang:
 
 BM25 partly makes up for this when the passage keywords contain the user's
 words, which is one reason for the hybrid design. Options to improve it: add
-dialect words to passage keywords (cheap, done for some passages), use a
+dialect words to passage keywords (cheap), use a
 larger embedding model (`qwen3-embedding:4b` or `8b` on the GPU), or rewrite
 dialect into standard Arabic before search (one more model call).
 
