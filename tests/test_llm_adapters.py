@@ -5,8 +5,26 @@ import pytest
 
 from medical_chatbot.chat import ChatRole, ConversationMessage, Intent, Language
 from medical_chatbot.llm import IntentClassifier
-from medical_chatbot.llm.adapters import LLMIntentClassifier
+from medical_chatbot.llm.adapters import LLMIntentClassifier, LLMSafetyTriageModel
 from medical_chatbot.llm.openai_compatible import ModelOutputError, OpenAICompatibleClient
+from medical_chatbot.safety import (
+    KeywordSafetyRuleEngine,
+    ModelTriageStatus,
+    SafetyRule,
+    SafetyTriageModel,
+    SafetyTriageService,
+    TriageLevel,
+)
+
+
+# A rule none of these messages trigger, so any escalation comes from the model.
+UNRELATED_RULE = SafetyRule(
+    id="seizure",
+    level=TriageLevel.EMERGENCY,
+    description="Seizure",
+    required_groups=[{"en": ["seizure"], "ar": ["تشنج"]}],
+    source_url="https://example.org/seizure",
+)
 
 
 class RecordingServer:
@@ -105,3 +123,72 @@ def test_intent_classifier_rejects_an_unknown_intent() -> None:
 
     with pytest.raises(ModelOutputError):
         LLMIntentClassifier(server.client(), "qwen").classify("pizza", [])
+
+
+def triage_reply(level: str, warning=(), negated=(), reason="test reason") -> str:
+    return json.dumps(
+        {
+            "level": level,
+            "warning_signs": list(warning),
+            "negated_signs": list(negated),
+            "reason": reason,
+        },
+        ensure_ascii=False,
+    )
+
+
+def test_triage_model_satisfies_the_protocol() -> None:
+    model = LLMSafetyTriageModel(RecordingServer().client(), "qwen")
+
+    assert isinstance(model, SafetyTriageModel)
+
+
+def test_triage_model_returns_the_assessed_level_and_signs() -> None:
+    server = RecordingServer(
+        triage_reply("emergency", ["someone sitting on my chest", "can't catch my breath"])
+    )
+
+    result = LLMSafetyTriageModel(server.client(), "qwen").assess(
+        "It feels like someone is sitting on my chest and I can't catch my breath", []
+    )
+
+    assert result.level is TriageLevel.EMERGENCY
+    assert result.warning_signs == ["someone sitting on my chest", "can't catch my breath"]
+
+
+def test_triage_model_drops_blank_signs_and_fills_a_blank_reason() -> None:
+    server = RecordingServer(triage_reply("clear", ["", " "], ["chest pain"], reason=" "))
+
+    result = LLMSafetyTriageModel(server.client(), "qwen").assess(
+        "I don't have chest pain", []
+    )
+
+    assert result.warning_signs == []
+    assert result.negated_signs == ["chest pain"]
+    assert result.reason == "no reason given"
+
+
+def test_model_escalation_reaches_the_final_triage_decision() -> None:
+    server = RecordingServer(triage_reply("emergency", ["حاسس إن صدري مقفول"]))
+    service = SafetyTriageService(
+        KeywordSafetyRuleEngine([UNRELATED_RULE]),
+        LLMSafetyTriageModel(server.client(), "qwen"),
+    )
+
+    result = service.evaluate("حاسس إن صدري مقفول ومش عارف آخد نفسي", [])
+
+    assert result.level is TriageLevel.EMERGENCY
+    assert result.model_status is ModelTriageStatus.COMPLETED
+
+
+def test_invalid_triage_output_falls_back_to_the_rules() -> None:
+    server = RecordingServer('{"level": "panic"}')
+    service = SafetyTriageService(
+        KeywordSafetyRuleEngine([UNRELATED_RULE]),
+        LLMSafetyTriageModel(server.client(), "qwen"),
+    )
+
+    result = service.evaluate("I feel fine", [])
+
+    assert result.level is TriageLevel.CLEAR
+    assert result.model_status is ModelTriageStatus.FAILED
