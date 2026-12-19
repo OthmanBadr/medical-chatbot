@@ -3,6 +3,7 @@
 from medical_chatbot.llm.interfaces import (
     IntentClassifier,
     MedicalResponder,
+    NoMatchingGuidance,
     QueryRewriter,
 )
 from medical_chatbot.llm.mock import MockIntentClassifier, MockMedicalResponder
@@ -13,6 +14,7 @@ __all__ = [
     "MedicalResponder",
     "MockIntentClassifier",
     "MockMedicalResponder",
+    "NoMatchingGuidance",
     "QueryRewriter",
     "RecentTurnsQueryRewriter",
 ]

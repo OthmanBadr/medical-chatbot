@@ -22,6 +22,9 @@ class Settings:
     embedding_model: str = "qwen3-embedding:0.6b"
     request_timeout: float = 180.0
     use_triage_model: bool = True
+    # One extra model call per medical answer: drop passages that only share
+    # words with the question ("burned my hand" -> heartburn).
+    use_relevance_check: bool = True
     # Calibrated for qwen3-embedding:0.6b on this knowledge base: correct
     # Arabic dialect matches scored from 0.39, unrelated questions up to 0.31.
     min_similarity: float = 0.35
@@ -75,6 +78,9 @@ class Settings:
             embedding_model=text("EMBEDDING_MODEL", defaults.embedding_model),
             request_timeout=number("LLM_TIMEOUT_SECONDS", defaults.request_timeout),
             use_triage_model=flag("USE_TRIAGE_MODEL", defaults.use_triage_model),
+            use_relevance_check=flag(
+                "USE_RELEVANCE_CHECK", defaults.use_relevance_check
+            ),
             min_similarity=number("MIN_SIMILARITY", defaults.min_similarity),
             data_dir=Path(text("DATA_DIR", str(defaults.data_dir))),
             cache_dir=Path(text("CACHE_DIR", str(defaults.cache_dir))),

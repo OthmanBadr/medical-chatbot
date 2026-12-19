@@ -28,12 +28,18 @@ class QueryRewriter(Protocol):
     ) -> str: ...
 
 
+class NoMatchingGuidance(Exception):
+    """None of the retrieved passages is about the patient's problem."""
+
+
 @runtime_checkable
 class MedicalResponder(Protocol):
     """Generate a grounded medical response from retrieved passages.
 
     Implementations must not add a booking offer to the answer: the workflow
-    appends one deterministically so it is never missing or duplicated.
+    appends one deterministically so it is never missing or duplicated. They
+    raise ``NoMatchingGuidance`` when the passages do not cover the question,
+    so the workflow can answer that it has no guidance instead.
     """
 
     def generate(

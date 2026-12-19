@@ -8,6 +8,7 @@ from medical_chatbot.chat import Urgency
 from medical_chatbot.knowledge import RetrievedPassage
 from medical_chatbot.llm import IntentClassifier, MedicalResponder
 from medical_chatbot.llm.adapters import (
+    LLMRelevanceChecker,
     LLMIntentClassifier,
     LLMMedicalResponder,
     LLMSafetyTriageModel,
@@ -278,3 +279,69 @@ def test_medical_responder_rejects_an_empty_answer() -> None:
 def test_medical_responder_refuses_to_answer_without_context() -> None:
     with pytest.raises(ValueError, match="context"):
         LLMMedicalResponder(RecordingServer().client(), "qwen").generate("headache", [], [])
+
+
+HEARTBURN = RetrievedPassage(
+    id="heartburn_en",
+    language=Language.ENGLISH,
+    topic="Heartburn",
+    keywords=["heartburn", "acid reflux"],
+    content="Heartburn is a burning feeling behind the breastbone after meals.",
+    recommended_specialty_id="specialty_gastroenterology",
+)
+
+
+def relevance_reply(*ids: str) -> str:
+    return json.dumps({"matching_passage_ids": list(ids)})
+
+
+def test_relevance_checker_keeps_chosen_passages_in_search_order() -> None:
+    server = RecordingServer(relevance_reply("migraine_en", "made_up_id"))
+
+    kept = LLMRelevanceChecker(server.client(), "qwen").select(
+        "throbbing headache", [], [HEARTBURN, MIGRAINE]
+    )
+
+    assert [passage.id for passage in kept] == ["migraine_en"]
+    request = server.requests[0]
+    assert request["response_format"]["json_schema"]["name"] == "_PassageRelevance"
+    user_turn = request["messages"][1]["content"]
+    assert "[heartburn_en] Heartburn (also called: heartburn, acid reflux)" in user_turn
+
+
+def test_responder_answers_only_from_relevant_passages() -> None:
+    server = RecordingServer(relevance_reply("migraine_en"), "Rest in a dark room.")
+    responder = LLMMedicalResponder(
+        server.client(), "qwen", relevance=LLMRelevanceChecker(server.client(), "qwen")
+    )
+
+    response = responder.generate("throbbing headache", [], [HEARTBURN, MIGRAINE])
+
+    assert response.sources == ["migraine_en"]
+    assert response.suggested_specialty_id == "specialty_neurology"
+    answer_request = server.requests[1]["messages"][1]["content"]
+    assert "heartburn_en" not in answer_request
+
+
+def test_responder_signals_no_guidance_when_nothing_is_relevant() -> None:
+    from medical_chatbot.llm import NoMatchingGuidance
+
+    server = RecordingServer(relevance_reply())
+    responder = LLMMedicalResponder(
+        server.client(), "qwen", relevance=LLMRelevanceChecker(server.client(), "qwen")
+    )
+
+    with pytest.raises(NoMatchingGuidance):
+        responder.generate("I burned my hand on the stove", [], [HEARTBURN])
+    assert len(server.requests) == 1  # no answer was generated
+
+
+def test_responder_uses_all_passages_if_the_relevance_check_fails() -> None:
+    server = RecordingServer("not json at all", "Rest in a dark room.")
+    responder = LLMMedicalResponder(
+        server.client(), "qwen", relevance=LLMRelevanceChecker(server.client(), "qwen")
+    )
+
+    response = responder.generate("throbbing headache", [], [HEARTBURN, MIGRAINE])
+
+    assert response.sources == ["heartburn_en", "migraine_en"]

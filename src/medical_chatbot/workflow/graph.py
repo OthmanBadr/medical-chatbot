@@ -32,6 +32,7 @@ from medical_chatbot.chat import (
 from medical_chatbot.domain import Branch, Doctor, Specialty
 from medical_chatbot.knowledge import MedicalRetriever, RetrievedPassage
 from medical_chatbot.llm import (
+    NoMatchingGuidance,
     IntentClassifier,
     MedicalResponder,
     QueryRewriter,
@@ -360,6 +361,8 @@ class ChatWorkflow:
                     state["history"],
                     passages,
                 )
+            except NoMatchingGuidance:
+                response = self._no_context_response(state["intent_result"].language)
             except Exception:
                 logger.warning("medical responder failed", exc_info=True)
                 response = self._passage_fallback_response(

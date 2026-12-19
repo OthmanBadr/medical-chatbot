@@ -24,6 +24,7 @@ from medical_chatbot.knowledge.embeddings import (
 from medical_chatbot.llm.adapters import (
     LLMIntentClassifier,
     LLMMedicalResponder,
+    LLMRelevanceChecker,
     LLMSafetyTriageModel,
 )
 from medical_chatbot.llm.openai_compatible import OpenAICompatibleClient
@@ -85,7 +86,15 @@ def build_workflow(
     return ChatWorkflow(
         classifier=LLMIntentClassifier(client, settings.chat_model),
         medical_retriever=retriever,
-        medical_responder=LLMMedicalResponder(client, settings.chat_model),
+        medical_responder=LLMMedicalResponder(
+            client,
+            settings.chat_model,
+            relevance=(
+                LLMRelevanceChecker(client, settings.chat_model)
+                if settings.use_relevance_check
+                else None
+            ),
+        ),
         directory=directory or HospitalDirectory.from_json(settings.hospital_dataset_path),
         safety_triage=SafetyTriageService(
             KeywordSafetyRuleEngine.from_json(settings.safety_rules_path),

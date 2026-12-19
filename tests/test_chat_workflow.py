@@ -960,3 +960,21 @@ def test_is_declining(message, declining) -> None:
     from medical_chatbot.workflow.graph import is_declining
 
     assert is_declining(message) is declining
+
+
+class NoGuidanceResponder:
+    def generate(self, message, history, context):
+        from medical_chatbot.llm import NoMatchingGuidance
+
+        raise NoMatchingGuidance(message)
+
+
+def test_unmatched_passages_give_the_no_guidance_answer_not_their_text() -> None:
+    workflow = build_workflow_with_responder(NoGuidanceResponder())
+
+    response = chat(workflow, "session_no_guidance", "I burned my hand on the stove")
+
+    assert isinstance(response, MedicalResponse)
+    assert "do not have enough approved medical information" in response.answer
+    assert "Test-only placeholder context." not in response.answer
+    assert response.sources == []
