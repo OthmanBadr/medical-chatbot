@@ -473,7 +473,8 @@ was checked by running the app against real models.
   ("could be signs of a migraine") despite the prompt forbidding diagnosis.
   An 8B model on a GPU should do better.
 - **Triage leans cautious.** It can rate an ordinary symptom as urgent (a
-  child's fever with reduced appetite). Mistakes in this direction are
+  child's fever with reduced appetite). It also misreads some dialect: it took
+  "ضهري واجعني" (my back hurts) for chest pain and rated it urgent. Mistakes in this direction are
   preferred over missed emergencies.
 - **Dense retrieval is weak on dialect and slang.** In a 9-question probe
   the embedding model ranked the right passage first 5 times; the misses were
