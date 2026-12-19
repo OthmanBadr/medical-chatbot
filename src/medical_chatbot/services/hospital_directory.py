@@ -58,6 +58,10 @@ class HospitalDirectory:
         """Build a directory from a validated UTF-8 JSON dataset."""
         return cls(load_hospital_dataset(path))
 
+    def list_hospitals(self) -> list[Hospital]:
+        """Return the hospital groups in the dataset."""
+        return sorted(self._hospitals.values(), key=lambda hospital: hospital.id)
+
     def list_branches(self) -> list[Branch]:
         """Return all branches ordered by English display name."""
         return sorted(self._branches.values(), key=lambda branch: branch.name.en)

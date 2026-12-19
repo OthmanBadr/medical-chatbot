@@ -18,6 +18,7 @@ from medical_chatbot.chat.contracts import (
     IntentResult,
     Language,
     MedicalResponse,
+    MessageResponse,
     SpecialtiesData,
     Urgency,
 )
@@ -42,6 +43,7 @@ __all__ = [
     "InMemorySessionStore",
     "Language",
     "MedicalResponse",
+    "MessageResponse",
     "SessionStore",
     "SpecialtiesData",
     "Urgency",

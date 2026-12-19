@@ -23,6 +23,7 @@ from medical_chatbot.chat import (
     IntentResult,
     Language,
     MedicalResponse,
+    MessageResponse,
     SessionStore,
     SpecialtiesData,
     Urgency,
@@ -89,6 +90,7 @@ class ChatWorkflow:
         builder.add_node("retrieve_medical_context", self._retrieve_medical_context)
         builder.add_node("generate_medical_response", self._generate_medical_response)
         builder.add_node("handle_action", self._handle_action)
+        builder.add_node("small_talk_response", self._small_talk_response)
         builder.add_node("save_history", self._save_history)
 
         builder.add_edge(START, "load_history")
@@ -108,8 +110,10 @@ class ChatWorkflow:
             {
                 "medical": "retrieve_medical_context",
                 "action": "handle_action",
+                "small_talk": "small_talk_response",
             },
         )
+        builder.add_edge("small_talk_response", "save_history")
         builder.add_edge("retrieve_medical_context", "generate_medical_response")
         builder.add_edge("generate_medical_response", "save_history")
         builder.add_edge("handle_action", "save_history")
@@ -199,10 +203,37 @@ class ChatWorkflow:
         return result
 
     @staticmethod
-    def _route_intent(state: ChatState) -> Literal["medical", "action"]:
-        if state["intent_result"].intent is Intent.MEDICAL_QUESTION:
+    def _route_intent(
+        state: ChatState,
+    ) -> Literal["medical", "action", "small_talk"]:
+        intent = state["intent_result"].intent
+        if intent is Intent.MEDICAL_QUESTION:
             return "medical"
+        if intent is Intent.SMALL_TALK:
+            return "small_talk"
         return "action"
+
+    def _small_talk_response(self, state: ChatState) -> dict:
+        """Answer greetings and thanks with the assistant's identity."""
+        language = state["intent_result"].language
+        hospitals = self._directory.list_hospitals()
+        name = hospitals[0].name if hospitals else None
+        hospital_en = name.en if name else "our hospital group"
+        hospital_ar = name.ar if name else "مجموعتنا الطبية"
+        answer = self._text(
+            language,
+            en=(
+                f"Hello! I'm the {hospital_en} assistant. Tell me about your "
+                "symptoms, or ask me about our branches, specialties, and "
+                "doctors, and I can help you book an appointment."
+            ),
+            ar=(
+                f"أهلًا بك! أنا مساعد {hospital_ar}. أخبرني بالأعراض التي تشعر "
+                "بها، أو اسألني عن فروعنا وتخصصاتنا وأطبائنا، ويمكنني مساعدتك "
+                "في حجز موعد."
+            ),
+        )
+        return {"response": MessageResponse(language=language, answer=answer)}
 
     def _retrieve_medical_context(self, state: ChatState) -> dict:
         request = state["request"]
@@ -568,7 +599,7 @@ class ChatWorkflow:
         )
         assistant_content = (
             response.answer
-            if isinstance(response, MedicalResponse)
+            if isinstance(response, (MedicalResponse, MessageResponse))
             else response.model_dump_json()
         )
         self._session_store.append_message(
@@ -601,6 +632,9 @@ class ChatWorkflow:
                     }
                 )
             return ConversationState(booking=booking, booking_offered=True)
+
+        if isinstance(response, MessageResponse):
+            return ConversationState(booking=booking)
 
         if response.action is ActionName.BOOK_APPOINTMENT:
             if response.status is ActionStatus.READY:

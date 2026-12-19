@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from medical_chatbot.chat import (
     ActionResponse,
     ActionStatus,
@@ -9,6 +11,7 @@ from medical_chatbot.chat import (
     IntentResult,
     Language,
     MedicalResponse,
+    MessageResponse,
     Urgency,
 )
 from medical_chatbot.knowledge import MockMedicalRetriever, RetrievedPassage
@@ -521,3 +524,43 @@ def test_completed_booking_does_not_leak_into_the_next_one() -> None:
     second = chat(workflow, session, "Book an appointment")
     assert isinstance(second, ActionResponse)
     assert second.missing_fields == ["branch"]
+
+
+@pytest.mark.parametrize(
+    ("message", "language", "expected"),
+    [
+        ("Hello", Language.ENGLISH, "Al Raya Medical Group assistant"),
+        ("Thanks!", Language.ENGLISH, "Al Raya Medical Group assistant"),
+        ("السلام عليكم", Language.ARABIC, "مجموعة الراية الطبية"),
+    ],
+)
+def test_small_talk_gets_a_plain_message(
+    message: str,
+    language: Language,
+    expected: str,
+) -> None:
+    workflow, store = build_workflow()
+
+    response = chat(workflow, "session_small_talk", message)
+
+    assert isinstance(response, MessageResponse)
+    assert response.language is language
+    assert expected in response.answer
+    assert store.get_history("session_small_talk")[1].content == response.answer
+
+
+def test_greeting_with_symptoms_is_still_medical() -> None:
+    workflow, _ = build_workflow()
+
+    response = chat(workflow, "session_hi_symptoms", "Hi, I have had a headache all day")
+
+    assert isinstance(response, MedicalResponse)
+
+
+def test_thanks_after_booking_offer_does_not_start_booking() -> None:
+    workflow = build_workflow_with_responder(FixedResponder("specialty_neurology"))
+
+    chat(workflow, "session_thanks", "I have a headache")
+    response = chat(workflow, "session_thanks", "Thanks")
+
+    assert isinstance(response, MessageResponse)

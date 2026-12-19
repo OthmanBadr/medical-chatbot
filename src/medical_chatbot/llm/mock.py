@@ -36,6 +36,11 @@ SPECIALTY_NAMES = {
     "الجلدية": "الأمراض الجلدية",
 }
 
+SMALL_TALK_OPENERS = {
+    "hi", "hello", "hey", "thanks", "thank", "good", "bye", "goodbye",
+    "مرحبا", "مرحباً", "أهلا", "اهلا", "السلام", "شكرا", "شكراً", "صباح", "مساء",
+}
+
 DOCTOR_NAMES = {
     "sarah": "Dr. Sarah",
     "سارة": "د. سارة",
@@ -90,6 +95,9 @@ class MockIntentClassifier:
             )
         ):
             return Intent.LIST_DOCTORS
+        words = message.replace(",", " ").replace("!", " ").split()
+        if words and words[0] in SMALL_TALK_OPENERS and len(words) <= 4:
+            return Intent.SMALL_TALK
         return Intent.MEDICAL_QUESTION
 
     @staticmethod

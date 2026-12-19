@@ -41,6 +41,7 @@ class Intent(StrEnum):
     LIST_DOCTORS = "list_doctors"
     FIND_DOCTOR = "find_doctor"
     BOOK_APPOINTMENT = "book_appointment"
+    SMALL_TALK = "small_talk"
     UNKNOWN = "unknown"
 
 
@@ -150,6 +151,14 @@ class ClarificationOption(ContractModel):
     name: LocalizedText
 
 
+class MessageResponse(ContractModel):
+    """Conversational text that is neither medical advice nor an action."""
+
+    type: Literal["message"] = "message"
+    language: Language
+    answer: NonEmptyText
+
+
 class ActionResponse(ContractModel):
     type: Literal["action"] = "action"
     action: ActionName
@@ -189,7 +198,7 @@ class ActionResponse(ContractModel):
 
 
 ChatResponse = Annotated[
-    MedicalResponse | ActionResponse,
+    MedicalResponse | ActionResponse | MessageResponse,
     Field(discriminator="type"),
 ]
 

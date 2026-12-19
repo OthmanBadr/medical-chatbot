@@ -13,6 +13,7 @@ from medical_chatbot.chat import (
     IntentResult,
     Language,
     MedicalResponse,
+    MessageResponse,
     Urgency,
 )
 from medical_chatbot.domain import Branch, LocalizedText
@@ -128,3 +129,11 @@ def test_ready_action_cannot_carry_clarification_options() -> None:
                 )
             ],
         )
+
+
+def test_chat_response_parses_plain_message_type() -> None:
+    response = response_adapter.validate_python(
+        {"type": "message", "language": "en", "answer": "Hello!"}
+    )
+
+    assert isinstance(response, MessageResponse)
