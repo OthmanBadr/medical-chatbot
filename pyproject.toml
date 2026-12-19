@@ -17,6 +17,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+demo = [
+    "gradio>=5,<7",
+    "httpx2>=2.18,<3",
+]
 dev = [
     "httpx2>=2.18,<3",
     "pytest>=8,<10",
