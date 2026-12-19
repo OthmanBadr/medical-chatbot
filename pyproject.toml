@@ -21,6 +21,11 @@ demo = [
     "gradio>=5,<7",
     "httpx2>=2.18,<3",
 ]
+voice = [
+    "faster-whisper>=1.1,<2",
+    # PyAV 19 removed an argument faster-whisper 1.2 passes when decoding audio.
+    "av>=11,<19",
+]
 dev = [
     "httpx2>=2.18,<3",
     "pytest>=8,<10",

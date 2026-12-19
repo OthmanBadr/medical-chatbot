@@ -28,6 +28,9 @@ class Settings:
     # Calibrated for qwen3-embedding:0.6b on this knowledge base: correct
     # Arabic dialect matches scored from 0.39, unrelated questions up to 0.31.
     min_similarity: float = 0.35
+    # Speech-to-text for voice input. "small" runs on a laptop CPU; on a GPU,
+    # "large-v3-turbo" is more accurate, especially for Arabic.
+    whisper_model: str = "small"
     data_dir: Path = field(default=PROJECT_ROOT / "data")
     cache_dir: Path = field(default=PROJECT_ROOT / ".cache")
 
@@ -82,6 +85,7 @@ class Settings:
                 "USE_RELEVANCE_CHECK", defaults.use_relevance_check
             ),
             min_similarity=number("MIN_SIMILARITY", defaults.min_similarity),
+            whisper_model=text("WHISPER_MODEL", defaults.whisper_model),
             data_dir=Path(text("DATA_DIR", str(defaults.data_dir))),
             cache_dir=Path(text("CACHE_DIR", str(defaults.cache_dir))),
         )
