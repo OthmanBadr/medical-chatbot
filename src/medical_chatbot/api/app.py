@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 
+from medical_chatbot.chat import ChatRequest, ChatResponse
 from medical_chatbot.api.schemas import (
     BookingActionResponse,
     BookingResolveRequest,
@@ -17,6 +18,7 @@ from medical_chatbot.services import (
     HospitalDirectory,
     InvalidBookingError,
 )
+from medical_chatbot.workflow import ChatWorkflow
 
 
 DEFAULT_DATASET_PATH = (
@@ -27,7 +29,10 @@ DEFAULT_DATASET_PATH = (
 )
 
 
-def create_app(directory: HospitalDirectory | None = None) -> FastAPI:
+def create_app(
+    directory: HospitalDirectory | None = None,
+    workflow: ChatWorkflow | None = None,
+) -> FastAPI:
     """Create an API application with an injectable hospital directory."""
     hospital_directory = directory or HospitalDirectory.from_json(DEFAULT_DATASET_PATH)
     application = FastAPI(
@@ -92,6 +97,19 @@ def create_app(directory: HospitalDirectory | None = None) -> FastAPI:
             specialty_id=specialty_id,
             doctors=doctors,
         )
+
+    @application.post(
+        "/api/v1/chat",
+        response_model=ChatResponse,
+        tags=["chat"],
+    )
+    def chat(request: ChatRequest) -> ChatResponse:
+        if workflow is None:
+            raise HTTPException(
+                status_code=503,
+                detail="chat workflow is not configured",
+            )
+        return workflow.invoke(request)
 
     @application.post(
         "/api/v1/bookings/resolve",
