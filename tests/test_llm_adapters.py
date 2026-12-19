@@ -4,8 +4,14 @@ import httpx
 import pytest
 
 from medical_chatbot.chat import ChatRole, ConversationMessage, Intent, Language
-from medical_chatbot.llm import IntentClassifier
-from medical_chatbot.llm.adapters import LLMIntentClassifier, LLMSafetyTriageModel
+from medical_chatbot.chat import Urgency
+from medical_chatbot.knowledge import RetrievedPassage
+from medical_chatbot.llm import IntentClassifier, MedicalResponder
+from medical_chatbot.llm.adapters import (
+    LLMIntentClassifier,
+    LLMMedicalResponder,
+    LLMSafetyTriageModel,
+)
 from medical_chatbot.llm.openai_compatible import ModelOutputError, OpenAICompatibleClient
 from medical_chatbot.safety import (
     KeywordSafetyRuleEngine,
@@ -192,3 +198,86 @@ def test_invalid_triage_output_falls_back_to_the_rules() -> None:
 
     assert result.level is TriageLevel.CLEAR
     assert result.model_status is ModelTriageStatus.FAILED
+
+
+MIGRAINE = RetrievedPassage(
+    id="migraine_en",
+    language=Language.ENGLISH,
+    topic="Migraine",
+    keywords=["migraine"],
+    content="Migraine causes throbbing pain and sensitivity to light.",
+    recommended_specialty_id="specialty_neurology",
+)
+FEVER_AR = RetrievedPassage(
+    id="fever_child_ar",
+    language=Language.ARABIC,
+    topic="الحمى عند الأطفال",
+    keywords=["حمى"],
+    content="الحمى شائعة عند الأطفال.",
+    recommended_specialty_id="specialty_pediatrics",
+)
+
+
+def medical_reply(answer: str, urgency="routine", specialty=None) -> str:
+    return json.dumps(
+        {"answer": answer, "urgency": urgency, "suggested_specialty_id": specialty},
+        ensure_ascii=False,
+    )
+
+
+def test_medical_responder_satisfies_the_protocol() -> None:
+    responder = LLMMedicalResponder(RecordingServer().client(), "qwen")
+
+    assert isinstance(responder, MedicalResponder)
+
+
+def test_medical_responder_grounds_the_answer_in_the_passages() -> None:
+    server = RecordingServer(
+        medical_reply("Throbbing pain with light sensitivity can be associated with migraine.",
+                      "soon", "specialty_neurology")
+    )
+
+    response = LLMMedicalResponder(server.client(), "qwen").generate(
+        "Throbbing headache and light hurts", [], [MIGRAINE]
+    )
+
+    assert response.language is Language.ENGLISH
+    assert response.urgency is Urgency.SOON
+    assert response.suggested_specialty_id == "specialty_neurology"
+    assert response.sources == ["migraine_en"]
+    user_turn = server.requests[0]["messages"][1]["content"]
+    assert "[migraine_en] topic: Migraine; specialty: specialty_neurology" in user_turn
+    assert "Migraine causes throbbing pain" in user_turn
+
+
+def test_medical_responder_asks_for_the_language_of_the_message() -> None:
+    server = RecordingServer(medical_reply("الحمى شائعة عند الأطفال."))
+
+    response = LLMMedicalResponder(server.client(), "qwen").generate(
+        "ابني عنده سخونية", [], [FEVER_AR]
+    )
+
+    assert response.language is Language.ARABIC
+    assert "Write in Arabic" in server.requests[0]["messages"][0]["content"]
+
+
+def test_medical_responder_replaces_an_invented_specialty() -> None:
+    server = RecordingServer(medical_reply("Answer.", specialty="specialty_astrology"))
+
+    response = LLMMedicalResponder(server.client(), "qwen").generate(
+        "headache", [], [MIGRAINE]
+    )
+
+    assert response.suggested_specialty_id == "specialty_neurology"
+
+
+def test_medical_responder_rejects_an_empty_answer() -> None:
+    server = RecordingServer(medical_reply("   "))
+
+    with pytest.raises(ModelOutputError):
+        LLMMedicalResponder(server.client(), "qwen").generate("headache", [], [MIGRAINE])
+
+
+def test_medical_responder_refuses_to_answer_without_context() -> None:
+    with pytest.raises(ValueError, match="context"):
+        LLMMedicalResponder(RecordingServer().client(), "qwen").generate("headache", [], [])

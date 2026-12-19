@@ -6,14 +6,25 @@ deterministic code.
 """
 
 from collections.abc import Sequence
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from medical_chatbot.chat import ConversationMessage, Intent, IntentResult
-from medical_chatbot.llm.openai_compatible import OpenAICompatibleClient
+from medical_chatbot.chat import (
+    ConversationMessage,
+    Intent,
+    IntentResult,
+    MedicalResponse,
+    Urgency,
+)
+from medical_chatbot.knowledge import RetrievedPassage
+from medical_chatbot.llm.openai_compatible import ModelOutputError, OpenAICompatibleClient
 from medical_chatbot.llm.prompts import (
     INTENT_SYSTEM_PROMPT,
+    LANGUAGE_NAMES,
+    MEDICAL_SYSTEM_PROMPT,
     TRIAGE_SYSTEM_PROMPT,
+    format_history,
     with_history,
 )
 from medical_chatbot.safety.contracts import ModelTriageResult, TriageLevel
@@ -126,4 +137,90 @@ class LLMSafetyTriageModel:
             warning_signs=_clean_signs(assessment.warning_signs),
             negated_signs=_clean_signs(assessment.negated_signs),
             reason=_clean_name(assessment.reason) or "no reason given",
+        )
+
+
+class _MedicalDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: str
+    urgency: Literal["routine", "soon"]
+    suggested_specialty_id: str | None
+
+
+def _format_passages(context: Sequence[RetrievedPassage]) -> str:
+    return "\n\n".join(
+        f"[{passage.id}] topic: {passage.topic}; "
+        f"specialty: {passage.recommended_specialty_id or 'none'}\n{passage.content}"
+        for passage in context
+    )
+
+
+class LLMMedicalResponder:
+    """Write a grounded, empathetic answer from retrieved passages.
+
+    The answer language comes from the message, not the model. Sources are
+    the passages supplied, and a specialty the model invents is replaced by
+    the top passage's specialty, so neither can point outside the data.
+    """
+
+    def __init__(
+        self,
+        client: OpenAICompatibleClient,
+        model: str,
+        *,
+        max_tokens: int = 700,
+    ) -> None:
+        self._client = client
+        self._model = model
+        self._max_tokens = max_tokens
+
+    def generate(
+        self,
+        message: str,
+        history: Sequence[ConversationMessage],
+        context: Sequence[RetrievedPassage],
+    ) -> MedicalResponse:
+        if not context:
+            raise ValueError("medical response generation requires retrieved context")
+
+        language = detect_language(message)
+        user_turn = f"Reference passages:\n{_format_passages(context)}\n\n"
+        if history:
+            user_turn += f"Recent conversation:\n{format_history(history)}\n\n"
+        user_turn += f"Patient's message:\n{message}"
+
+        draft = self._client.complete_json(
+            model=self._model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": MEDICAL_SYSTEM_PROMPT.format(
+                        language_name=LANGUAGE_NAMES[language]
+                    ),
+                },
+                {"role": "user", "content": user_turn},
+            ],
+            output_type=_MedicalDraft,
+            max_tokens=self._max_tokens,
+        )
+        answer = draft.answer.strip()
+        if not answer:
+            raise ModelOutputError("model returned an empty medical answer")
+
+        known_specialties = [
+            passage.recommended_specialty_id
+            for passage in context
+            if passage.recommended_specialty_id
+        ]
+        specialty_id = draft.suggested_specialty_id
+        if specialty_id not in known_specialties:
+            specialty_id = known_specialties[0] if known_specialties else None
+
+        return MedicalResponse(
+            language=language,
+            answer=answer,
+            urgency=Urgency(draft.urgency),
+            suggested_specialty_id=specialty_id,
+            sources=[passage.id for passage in context],
         )
