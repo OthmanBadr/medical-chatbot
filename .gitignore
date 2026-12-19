@@ -224,3 +224,6 @@ __marimo__/
 
 # Local embedding cache
 .cache/
+
+# Model comparison output (scripts/compare_models.py)
+evals/results/

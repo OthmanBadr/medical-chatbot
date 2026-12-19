@@ -161,7 +161,7 @@ def check_answer(case: dict, answer: str) -> list[str]:
         problems.append("wrong language")
     mentions = case.get("mentions", [])
     if mentions and not any(term.casefold() in lowered for term in mentions):
-        problems.append("does not use the passage")
+        problems.append("leaves out the passage's advice")
     for phrase in case.get("forbid", []):
         if phrase in answer:
             problems.append(f"contains {phrase!r}")

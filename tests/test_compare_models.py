@@ -27,7 +27,7 @@ def test_a_good_answer_has_no_problems() -> None:
         ("You have a migraine. Rest in a dark room.", "diagnoses"),
         ("Take 500 mg of paracetamol. Rest in a dark room.", "gives a dose"),
         ("Rest in a dark room. Shall I book you a neurologist?", "offers booking"),
-        ("Drink water. Sleep well.", "does not use the passage"),
+        ("Drink water. Sleep well.", "leaves out the passage's advice"),
         ("ارتاح في غرفة مظلمة. اشرب ماء.", "wrong language"),
     ],
 )

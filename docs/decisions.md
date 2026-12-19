@@ -1,8 +1,6 @@
 # Architecture and model decisions
 
 This records what was chosen, what it was compared with, and the evidence.
-Measurements were taken on 2026-12-19 on the development laptop
-(Intel i7-13700H, 24 GB RAM, no NVIDIA GPU) with Ollama 0.40.24.
 
 ## 1. Open-weight models only
 
@@ -23,8 +21,8 @@ so switching to a hosted model later is one new adapter.
 
 ## 2. Qwen3, instruct variant
 
-**Decision:** Qwen3 instruct models. `qwen3:4b-instruct-2507-q8_0` locally,
-an 8B model on a GPU for the demo.
+**Decision:** `qwen3:4b-instruct-2507-q8_0`, on a laptop and on a GPU alike.
+It is as accurate as the larger models tested below and the fastest.
 
 **Why:** Apache 2.0 licence, multilingual, including Arabic, good
 structured-output behaviour for its size, and several sizes in the same
@@ -40,8 +38,40 @@ its whole 300-token budget reasoning in English, and never produced an answer
   English and structured output, and larger.
 - Llama: more restrictive licence.
 
-These alternatives should be compared on the project's own test set if time
-allows.
+### Measured comparison
+
+[scripts/compare_models.py](../scripts/compare_models.py) runs each model
+through the app's own prompts on the 46 cases in
+[evals/cases.json](../evals/cases.json). Run on a free Colab T4 GPU,
+same code and cases for each model:
+
+| Model | Intent | Triage | Missed emergencies | Over-triage | Relevance | Answers | Median s/call | GPU memory |
+|---|---|---|---|---|---|---|---|---|
+| `qwen3:4b-instruct-2507-q8_0` | 14/15 | 13/14 | 0 | 1 | 8/10 | 4/7 | 1.3 | 5.0 GB |
+| `gemma3:12b` | 14/15 | 14/14 | 0 | 0 | 7/10 | 4/7 | 4.2 | 8.0 GB |
+| `qwen2.5:7b-instruct` | 14/15 | 14/14 | 0 | 0 | 4/10 | 2/7 | 1.5 | 4.7 GB |
+
+What the numbers show:
+
+- **No model missed an emergency.** The larger models also avoided the 4B's
+  one over-triage ("ضهري واجعني", back pain, rated urgent).
+- **Size did not buy accuracy.** Gemma 3 12B matched the 4B on intent and
+  answers, did worse on relevance (it matched a bee sting to the sprain
+  passage), and was three times slower. Its Arabic answer to a parent also
+  addressed the child as "ابني" ("my son") and the parent in the feminine.
+- **Qwen2.5 7B rejects too much.** Its relevance check returned no passage
+  for a cut, a headache and a cough, so the bot said it had no guidance for
+  common questions it does cover.
+- **Every model failed the burn case.** All three treated the cuts passage as
+  relevant to "I burned my hand", so the bot gives burn advice that is not in
+  the knowledge base. The fix belongs in the data (a burns topic), not in the
+  choice of model.
+- **"Answers" is a strict automatic check.** Most failures are answers that
+  leave out the passage's self-care advice, not invented facts; the answers
+  are saved with the results for reading.
+
+On the CPU laptop the 4B scored the same, except answers 3/7, at about 7 s
+per call.
 
 ## 3. Serving: a model server behind an OpenAI-compatible API
 

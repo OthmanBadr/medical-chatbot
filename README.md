@@ -61,6 +61,8 @@ Each message runs through one LangGraph workflow:
      │ hybrid retrieval    │ │ resolve names → IDs  │ │ greeting │
      │ BM25 + embeddings   │ │ list / clarify / book│ └──────────┘
      ├─────────────────────┤ └──────────────────────┘
+     │ relevance check     │
+     ├─────────────────────┤
      │ grounded answer     │
      │ + booking offer     │
      └─────────────────────┘
@@ -80,11 +82,14 @@ Design principles:
   negation handling: "I don't have chest pain") always run first. A model
   assessment runs next to them and can *raise* urgency but never lower it. If
   the model is down, the rules still work.
-- **Answers are grounded.** The answer model sees only the retrieved passages
-  and is told to use nothing else. Every answer lists its source passage IDs.
+- **Answers are grounded.** A relevance check first drops retrieved passages
+  that only share words with the question; if none is left, the bot says it
+  has no guidance. The answer model sees only the remaining passages and is
+  told to use nothing else. Every answer lists its source passage IDs.
 - **Context carries across turns.** The session remembers the suggested
   specialty and any half-finished booking, so "yes", then "Cairo", completes a
-  booking started by a symptom question.
+  booking started by a symptom question. "No" (or "لا شكرا") cancels it and
+  lists other branches with that specialty; "No, Alexandria" switches branch.
 - **Failures degrade gracefully.** If the model server fails, the user gets a
   polite reply that still includes emergency numbers, or the approved passage
   text as the answer, never an HTTP 500. A half-finished booking is kept.
@@ -110,7 +115,7 @@ user turns before searching, without an extra model call.
 
 | Role | Model | Served by |
 |---|---|---|
-| Intent, safety triage, answers | `qwen3:4b-instruct-2507-q8_0` (laptop) or an 8B Qwen3 (GPU) | Ollama / vLLM |
+| Intent, safety triage, answers | `qwen3:4b-instruct-2507-q8_0` | Ollama / vLLM |
 | Embeddings | `qwen3-embedding:0.6b` | Ollama / vLLM |
 
 - **Open weights** because patient symptoms should not go to a third-party API,
@@ -273,18 +278,24 @@ Ollama. See [.env.example](.env.example).
 ### Running on a GPU with vLLM
 
 ```bash
-vllm serve Qwen/Qwen3-8B --port 8000
+vllm serve Qwen/Qwen3-4B-Instruct-2507 --port 8000
 ```
 
-Then set `LLM_BASE_URL=http://localhost:8000/v1` and `CHAT_MODEL=Qwen/Qwen3-8B`.
+Then set `LLM_BASE_URL=http://localhost:8000/v1` and
+`CHAT_MODEL=Qwen/Qwen3-4B-Instruct-2507`.
 Embeddings need a second server (or keep Ollama for them).
 
 ### Speed
 
-On the development laptop (CPU only), booking turns took 13–31 s and medical
-turns 51–70 s, because a medical turn makes three model calls plus a query
-embedding. That is fine for development, not for a live demo, which should
-run on a GPU.
+A medical turn makes four model calls (triage, intent, relevance, answer)
+plus a query embedding; a booking turn makes two.
+
+| Hardware | Booking turn | Medical turn |
+|---|---|---|
+| Laptop CPU | 13–31 s | 51–70 s |
+| Colab T4 GPU (free) | about 2.4 s | about 5 s |
+
+The CPU is fine for development; a live demo should run on a GPU.
 
 ---
 
@@ -346,8 +357,8 @@ Sample doctors for trying bookings:
 
 ## Example conversations
 
-These are real outputs from the live system (`qwen3:4b-instruct-2507-q8_0` on
-CPU), shortened only where marked.
+These are real outputs from the live system (`qwen3:4b-instruct-2507-q8_0`
+on a Colab T4 GPU), shortened only where marked.
 
 ### 1. Symptoms → answer → booking, across three turns
 
@@ -358,8 +369,8 @@ CPU), shortened only where marked.
   "type": "medical",
   "urgency": "routine",
   "suggested_specialty_id": "specialty_neurology",
-  "sources": ["migraine_en", "tension_headache_en", "sore_throat_en"],
-  "answer": "Your throbbing headache and sensitivity to light could be signs of a migraine, which often affects one side of the head and may include nausea or sensitivity to light and sound. Resting in a dark, quiet room and taking a pain reliever early may help. If the headache worsens, wakes you from sleep, or is accompanied by confusion, weakness, or a stiff neck, seek medical care quickly. Would you like me to book an appointment with one of our Neurology doctors?"
+  "sources": ["migraine_en"],
+  "answer": "Your symptoms of a throbbing headache and sensitivity to light could be associated with migraine. Migraine often causes pain on one side of the head and can be accompanied by sensitivity to light and sound. If the headache worsens, you have vision changes, or experience confusion, you should seek care quickly. A neurologist can help confirm the diagnosis and discuss management options. Would you like me to book an appointment with one of our Neurology doctors?"
 }
 ```
 
@@ -383,13 +394,14 @@ CPU), shortened only where marked.
   "action": "book_appointment",
   "status": "needs_clarification",
   "missing_fields": ["doctor"],
-  "question": "Which doctor would you prefer: Dr. Sarah Hassan?"
+  "question": "Our Neurology doctor at Cairo Branch is Dr. Sarah Hassan. Shall I book this appointment? You can also name another branch."
 }
 ```
 
 The specialty came from the first answer; the bot asks only for what is
 still missing, and offers only doctors who work in that specialty at that
-branch. (`options` arrays omitted.)
+branch. With one doctor it names them, so "yes" books; with several it asks
+which one. (`options` arrays omitted.)
 
 ### 2. Arabic booking in one message
 
@@ -423,8 +435,8 @@ them to IDs and filled in her specialty.
   "type": "medical",
   "urgency": "urgent",
   "suggested_specialty_id": "specialty_pediatrics",
-  "sources": ["fever_child_ar", "diarrhea_ar", "constipation_ar"],
-  "answer": "بعض الأعراض التي تصفها تستدعي فحصًا من طبيب قريبًا، ويُفضّل اليوم. إذا كان ابنتك تشعر بالسخونة وتعاني من رفض الأكل، فهذا قد يكون علامة على عدوى فيروسية شائعة عند الأطفال. اجعلها مرتاحة، وقدم لها السوائل كثيرًا للحفاظ على توازنها. اتصل بالطبيب فورًا إذا كانت الحرارة تزيد عن 40 درجة مئوية أو إذا كانت نعسانة على غير العادة أو ترفض الشرب. هل تودّ أن أحجز لك موعدًا مع أحد أطباء طب الأطفال لدينا؟"
+  "sources": ["fever_child_ar"],
+  "answer": "بعض الأعراض التي تصفها تستدعي فحصًا من طبيب قريبًا، ويُفضّل اليوم. الحمى التي يعاني منها ابنك شائعة وغالبًا ما تكون ناتجة عن عدوى فيروسية. بما أن ابنك لا يرغب في الأكل، فهذا قد يكون علامة على أن حمّته تؤثر على حالته العامة. اجعله مرتاحًا وقدم له السوائل كثيرًا. اتصل بالطبيب فورًا إذا كانت الحمى تستمر أكثر من يومين إلى ثلاثة أو إذا كان نعسانًا على غير العادة. هل تودّ أن أحجز لك موعدًا مع أحد أطباء طب الأطفال لدينا؟"
 }
 ```
 
@@ -440,9 +452,8 @@ them to IDs and filled in her specialty.
 }
 ```
 
-Two flaws are visible here and listed under [Limitations](#limitations): the
-model says "ابنتك" (your daughter) for "ابني" (my son), and triage rated an
-ordinary child fever as urgent, a cautious mistake.
+One flaw is visible here and listed under [Limitations](#limitations): triage
+rated an ordinary child fever as urgent, a cautious mistake.
 
 ### 4. An emergency described indirectly
 
@@ -471,8 +482,8 @@ face is drooping on one side). This is why triage combines rules and a model.
   "type": "medical",
   "urgency": "routine",
   "suggested_specialty_id": "specialty_general_medicine",
-  "sources": ["cough_en", "abdominal_pain_en", "heartburn_en"],
-  "answer": "A mild cough lasting two days is usually not a cause for concern and may be due to a cold or minor irritation. Drink fluids and avoid smoke to help soothe the cough. If the cough lasts more than three weeks, or if you start coughing up yellow or green mucus, have a fever, wheeze, or are losing weight, it's a good idea to see a doctor. Coughing up blood or having difficulty breathing would require urgent medical attention. Would you like me to book an appointment with one of our General Medicine doctors?"
+  "sources": ["cough_en"],
+  "answer": "A mild cough lasting only two days is usually not a cause for concern and may be due to a common cold. Drink fluids and avoid smoke. If your cough lasts more than three weeks, or if you start coughing up yellow or green mucus, have a fever, wheeze, or lose weight, you should see a doctor. Coughing up blood or having difficulty breathing requires urgent medical attention. Would you like me to book an appointment with one of our General Medicine doctors?"
 }
 ```
 
@@ -528,7 +539,8 @@ was checked by running the app against real models.
 - **A 4B model makes language slips.** In Arabic it once called the patient's
   son "your daughter". It sometimes phrases an answer close to a diagnosis
   ("could be signs of a migraine") despite the prompt forbidding diagnosis.
-  An 8B model on a GPU should do better.
+  Larger models did not fix this: in the [model comparison](docs/decisions.md)
+  Gemma 3 12B made a similar Arabic slip.
 - **Triage leans cautious.** It can rate an ordinary symptom as urgent (a
   child's fever with reduced appetite). It also misreads some dialect: it took
   "ضهري واجعني" (my back hurts) for chest pain and rated it urgent. Mistakes in this direction are
@@ -537,7 +549,11 @@ was checked by running the app against real models.
   the embedding model ranked the right passage first 5 times; the misses were
   phrases like "بطني بتوجعني" and "I'm burning up". BM25 keywords partly
   compensate. A larger embedding model or more dialect keywords would help.
-- **Slow on CPU.** 13–70 s per turn on a laptop.
+- **Burns get advice that is not in the knowledge base.** There is no burns
+  topic, and every model tested judged the cuts passage relevant to "I burned
+  my hand", so the bot answers from it instead of saying it has no guidance.
+  The fix is a burns topic in the knowledge base.
+- **Slow on CPU.** 13–70 s per turn on a laptop; a few seconds on a GPU.
 - **Sessions are in memory.** They are lost on restart and not shared between
   workers; a production deployment would use Redis or a database.
 - **Bookings are validated, not stored.** A `ready` booking returns verified
@@ -565,5 +581,7 @@ src/medical_chatbot/
 data/           fictional hospital data, knowledge base, safety rules
 docs/           decisions.md: choices, alternatives and measurements
 notebooks/      demo.ipynb: the live demo, runnable on Colab
-tests/          236 tests, no model server needed
+scripts/        compare_models.py: scores chat models on evals/cases.json
+evals/          cases.json: the shared test cases for model comparison
+tests/          273 tests, no model server needed
 ```
