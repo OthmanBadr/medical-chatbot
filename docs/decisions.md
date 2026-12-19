@@ -1,8 +1,6 @@
 # Architecture and model decisions
 
 This records what was chosen, what it was compared with, and the evidence.
-Measurements were taken on 2026-12-19 on the development laptop
-(Intel i7-13700H, 24 GB RAM, no NVIDIA GPU) with Ollama 0.40.24.
 
 ## 1. Open-weight models only
 
@@ -44,8 +42,8 @@ its whole 300-token budget reasoning in English, and never produced an answer
 
 [scripts/compare_models.py](../scripts/compare_models.py) runs each model
 through the app's own prompts on the 46 cases in
-[evals/cases.json](../evals/cases.json). Run on a free Colab T4 GPU
-(2026-12-19), same code and cases for each model:
+[evals/cases.json](../evals/cases.json). Run on a free Colab T4 GPU,
+same code and cases for each model:
 
 | Model | Intent | Triage | Missed emergencies | Over-triage | Relevance | Answers | Median s/call | GPU memory |
 |---|---|---|---|---|---|---|---|---|
