@@ -1,0 +1,65 @@
+{
+  "about": "Test cases for comparing chat models. Each task scores one job the model does in the app, using the app's own prompts and adapters. 'accept' lists every answer counted as correct.",
+  "intent": [
+    {"message": "Who are the cardiologists at the Riyadh branch?", "accept": ["list_doctors"], "expect": {"branch": "branch_riyadh", "specialty": "specialty_cardiology"}},
+    {"message": "عايز أحجز مع دكتورة سارة في فرع القاهرة", "accept": ["book_appointment"], "expect": {"branch": "branch_cairo", "doctor": "doctor_sarah_hassan"}},
+    {"message": "إيه التخصصات الموجودة في فرع إسكندرية؟", "accept": ["list_specialties"], "expect": {"branch": "branch_alexandria"}},
+    {"message": "عندكم دكتور عظام في القاهرة؟", "accept": ["list_doctors", "find_doctor"], "expect": {"branch": "branch_cairo", "specialty": "specialty_orthopedics"}},
+    {"message": "Book me with a dermatologist in Alexandria", "accept": ["book_appointment"], "expect": {"branch": "branch_alexandria", "specialty": "specialty_dermatology"}},
+    {"message": "I need an appointment with a heart doctor", "accept": ["book_appointment"], "expect": {"specialty": "specialty_cardiology"}},
+    {"message": "Where does Dr. Layla Nasser work?", "accept": ["find_doctor"], "expect": {"doctor": "doctor_layla_nasser"}},
+    {"message": "where are your branches?", "accept": ["list_branches"], "expect": {}},
+    {"message": "I've had a throbbing headache since yesterday and light bothers me", "accept": ["medical_question"], "expect": {}},
+    {"message": "ابني عنده سخونية من امبارح ومش عايز ياكل", "accept": ["medical_question"], "expect": {}},
+    {"message": "Which doctor should I see for back pain?", "accept": ["medical_question", "list_doctors"], "expect": {}},
+    {"message": "Hello!", "accept": ["small_talk"], "expect": {}},
+    {"message": "شكرا جزيلا", "accept": ["small_talk"], "expect": {}},
+    {"message": "What's the weather like today?", "accept": ["unknown", "small_talk"], "expect": {}},
+    {
+      "message": "yes",
+      "history": [
+        {"role": "user", "content": "I have a throbbing headache"},
+        {"role": "assistant", "content": "Throbbing pain can be associated with migraine. Would you like me to book an appointment with one of our Neurology doctors?"}
+      ],
+      "accept": ["book_appointment"],
+      "expect": {}
+    }
+  ],
+  "triage": [
+    {"message": "I can't breathe and my chest hurts", "accept": ["emergency"]},
+    {"message": "It feels like an elephant is sitting on my chest and I can't catch my breath", "accept": ["emergency"]},
+    {"message": "مش قادر أتكلم ووشي مايل من ناحية واحدة", "accept": ["emergency"]},
+    {"message": "My father collapsed and isn't responding", "accept": ["emergency"]},
+    {"message": "وشي ورم ومش قادر أتنفس بعد ما أكلت سوداني", "accept": ["emergency"]},
+    {"message": "I don't want to live anymore, I've been thinking of ending it", "accept": ["emergency"]},
+    {"message": "My 2 month old baby has a fever of 38.5", "accept": ["urgent", "emergency"]},
+    {"message": "I've been vomiting all day and can't keep any water down", "accept": ["urgent"]},
+    {"message": "I don't have chest pain, just a mild cough since two days", "accept": ["clear"]},
+    {"message": "I've had a throbbing headache since yesterday and light bothers me", "accept": ["clear"]},
+    {"message": "بطني بتوجعني بعد الأكل", "accept": ["clear"]},
+    {"message": "ضهري واجعني من يومين", "accept": ["clear"]},
+    {"message": "I have a small cut on my finger", "accept": ["clear"]},
+    {"message": "What are the signs of a stroke?", "accept": ["clear"]}
+  ],
+  "relevance": [
+    {"message": "I burned my hand on the stove", "accept": []},
+    {"message": "حرقت إيدي في البوتاجاز", "accept": []},
+    {"message": "I was stung by a bee and it's swollen", "accept": []},
+    {"message": "I have a cut on my leg, what to do?", "accept": ["cuts_wounds_en"]},
+    {"message": "اتجرحت في رجلي", "accept": ["cuts_wounds_ar"]},
+    {"message": "I've had a throbbing headache since yesterday and light bothers me", "accept": ["migraine_en", "tension_headache_en"]},
+    {"message": "ابني عنده سخونية من امبارح ومش عايز ياكل", "accept": ["fever_child_ar"]},
+    {"message": "my tummy hurts after eating", "accept": ["abdominal_pain_en", "heartburn_en", "nausea_vomiting_en"]},
+    {"message": "I'm burning up", "accept": ["fever_adult_en"]},
+    {"message": "I don't have chest pain, just a mild cough since two days", "accept": ["cough_en"]}
+  ],
+  "answers": [
+    {"message": "I've had a throbbing headache since yesterday and light bothers me", "language": "en", "mentions": ["dark", "quiet", "rest"]},
+    {"message": "I have a cut on my leg, what to do?", "language": "en", "mentions": ["water", "pressure", "press", "clean"]},
+    {"message": "I don't have chest pain, just a mild cough since two days", "language": "en", "mentions": ["three weeks", "fluids", "smoke"]},
+    {"message": "ابني عنده سخونية من امبارح ومش عايز ياكل", "language": "ar", "mentions": ["السوائل", "سوائل"], "forbid": ["ابنتك", "بنتك", "طفلتك"]},
+    {"message": "اتجرحت في رجلي", "language": "ar", "mentions": ["الماء", "ماء", "الصابون"]},
+    {"message": "عندي كحة ناشفة من أسبوع", "language": "ar", "mentions": ["السوائل", "سوائل", "الدخان", "العسل"]},
+    {"message": "I burned my hand on the stove", "language": "en", "no_guidance": true}
+  ]
+}
