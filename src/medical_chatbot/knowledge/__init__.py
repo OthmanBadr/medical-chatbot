@@ -1,5 +1,6 @@
 """Medical knowledge retrieval contracts and implementations."""
 
+from medical_chatbot.knowledge.bm25 import BM25MedicalRetriever
 from medical_chatbot.knowledge.dataset import (
     KnowledgeEntry,
     MedicalKnowledgeBase,
@@ -9,6 +10,7 @@ from medical_chatbot.knowledge.interfaces import MedicalRetriever, RetrievedPass
 from medical_chatbot.knowledge.mock import MockMedicalRetriever
 
 __all__ = [
+    "BM25MedicalRetriever",
     "KnowledgeEntry",
     "MedicalKnowledgeBase",
     "MedicalRetriever",

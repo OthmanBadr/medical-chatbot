@@ -45,7 +45,7 @@
       "topic": { "en": "Fever in children", "ar": "الحمى عند الأطفال" },
       "keywords": {
         "en": ["child fever", "baby fever", "my son has a fever", "my daughter has a fever", "toddler", "infant", "kid"],
-        "ar": ["حرارة الطفل", "سخونة عند الطفل", "ابني", "بنتي", "طفلي", "رضيع", "ابنتي"]
+        "ar": ["حرارة الطفل", "سخونة عند الطفل", "ابني عنده سخونية", "طفلي عنده حرارة", "ابني", "بنتي", "طفلي", "رضيع", "ابنتي"]
       },
       "content": {
         "en": "In children, fever is common and usually caused by a viral infection. Keep the child comfortable, offer fluids often, and use a children's dose of paracetamol or ibuprofen based on the child's weight. Do not give aspirin to children. Call a doctor promptly for any fever in a baby younger than 3 months, a fever above 40°C (104°F), a fever lasting more than two to three days, or a child who is unusually drowsy, refuses to drink, or has fewer wet diapers. Seek emergency care for a seizure, difficulty breathing, or a rash that does not fade when pressed.",
@@ -317,7 +317,7 @@
       "recommended_specialty_id": "specialty_general_medicine",
       "topic": { "en": "Urinary tract infection", "ar": "التهاب المسالك البولية" },
       "keywords": {
-        "en": ["urinary tract infection", "uti", "burning urination", "painful urination", "frequent urination", "bladder infection"],
+        "en": ["urinary tract infection", "uti", "burning urination", "painful urination", "frequent urination", "bladder infection", "burning when I pee", "pain when peeing", "urine"],
         "ar": ["التهاب المسالك البولية", "حرقان في البول", "حرقة البول", "كثرة التبول", "التهاب المثانة", "ألم عند التبول"]
       },
       "content": {
