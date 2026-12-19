@@ -10,14 +10,17 @@ from medical_chatbot.chat import (
     ActionResponse,
     ActionStatus,
     BookingData,
+    BookingDraft,
     BranchesData,
     ChatRequest,
     ChatResponse,
     ChatRole,
     ClarificationOption,
+    ConversationState,
     DoctorsData,
     InMemorySessionStore,
     Intent,
+    IntentResult,
     Language,
     MedicalResponse,
     SessionStore,
@@ -28,6 +31,7 @@ from medical_chatbot.domain import Branch, Doctor, Specialty
 from medical_chatbot.knowledge import MedicalRetriever
 from medical_chatbot.llm import IntentClassifier, MedicalResponder
 from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
+from medical_chatbot.safety.text import tokenize
 from medical_chatbot.services import (
     EntityNotFoundError,
     HospitalDirectory,
@@ -36,6 +40,16 @@ from medical_chatbot.services import (
 )
 from medical_chatbot.services.entity_resolver import EntityResolution
 from medical_chatbot.workflow.state import ChatState
+
+
+AFFIRMATIVE_REPLIES = frozenset(
+    token
+    for word in (
+        "yes", "yeah", "yep", "sure", "ok", "okay",
+        "نعم", "أيوه", "أيوة", "اه", "آه", "أكيد", "تمام", "طيب", "ماشي",
+    )
+    for token in tokenize(word)
+)
 
 
 class ChatWorkflow:
@@ -104,7 +118,10 @@ class ChatWorkflow:
 
     def _load_history(self, state: ChatState) -> dict:
         request = state["request"]
-        return {"history": self._session_store.get_history(request.session_id)}
+        return {
+            "history": self._session_store.get_history(request.session_id),
+            "conversation": self._session_store.get_state(request.session_id),
+        }
 
     def _run_safety_triage(self, state: ChatState) -> dict:
         request = state["request"]
@@ -145,7 +162,41 @@ class ChatWorkflow:
     def _classify_intent(self, state: ChatState) -> dict:
         request = state["request"]
         result = self._classifier.classify(request.message, state["history"])
+        result = self._continue_conversation(
+            result,
+            request.message,
+            state["conversation"],
+        )
         return {"intent_result": result}
+
+    @staticmethod
+    def _continue_conversation(
+        result: IntentResult,
+        message: str,
+        conversation: ConversationState,
+    ) -> IntentResult:
+        """Read short replies as answers to the bot's previous turn.
+
+        "Cairo" after "Which branch?" continues the pending action, and "yes"
+        after a booking offer starts a booking.
+        """
+        if result.intent not in {Intent.MEDICAL_QUESTION, Intent.UNKNOWN}:
+            return result
+
+        pending = conversation.pending_action
+        mentions_entity = any(
+            (result.branch_name, result.specialty_name, result.doctor_name)
+        )
+        if pending not in {None, ActionName.UNKNOWN} and mentions_entity:
+            return result.model_copy(update={"intent": Intent(pending.value)})
+
+        tokens = tokenize(message)
+        is_affirmative = (
+            bool(tokens) and tokens[0] in AFFIRMATIVE_REPLIES and len(tokens) <= 4
+        )
+        if conversation.booking_offered and is_affirmative:
+            return result.model_copy(update={"intent": Intent.BOOK_APPOINTMENT})
+        return result
 
     @staticmethod
     def _route_intent(state: ChatState) -> Literal["medical", "action"]:
@@ -251,9 +302,11 @@ class ChatWorkflow:
             Intent.LIST_SPECIALTIES: self._list_specialties,
             Intent.LIST_DOCTORS: self._list_doctors,
             Intent.FIND_DOCTOR: self._find_doctor,
-            Intent.BOOK_APPOINTMENT: self._book_appointment,
             Intent.UNKNOWN: self._unknown_action,
         }
+        if intent is Intent.BOOK_APPOINTMENT:
+            response, draft = self._book_appointment(state)
+            return {"response": response, "booking_draft": draft}
         handler = handlers.get(intent, self._unknown_action)
         return {"response": handler(state)}
 
@@ -342,21 +395,64 @@ class ChatWorkflow:
             data=DoctorsData(doctors=[doctor]),
         )
 
-    def _book_appointment(self, state: ChatState) -> ActionResponse:
+    def _book_appointment(
+        self,
+        state: ChatState,
+    ) -> tuple[ActionResponse, BookingDraft]:
+        """Merge this turn's names with the session draft, then verify them."""
         intent_result = state["intent_result"]
-        branch = self._resolver.resolve_branch(intent_result.branch_name)
-        if branch.status is not ResolutionStatus.RESOLVED:
+        draft = state["conversation"].booking
+        language = intent_result.language
+
+        branch = (
+            self._resolver.resolve_branch(intent_result.branch_name)
+            if intent_result.branch_name
+            else self._known(self._directory.get_branch, draft.branch_id)
+        )
+        if intent_result.specialty_name:
+            specialty = self._resolver.resolve_specialty(intent_result.specialty_name)
+        elif intent_result.doctor_name:
+            # A named doctor defines the specialty; an earlier suggestion
+            # must not filter that doctor out.
+            specialty = EntityResolution.from_matches(None, [])
+        else:
+            specialty = self._known(self._directory.get_specialty, draft.specialty_id)
+
+        resolved_branch = branch.value
+        resolved_specialty = specialty.value
+        if intent_result.doctor_name:
+            doctor = self._resolver.resolve_doctor(
+                intent_result.doctor_name,
+                branch_id=resolved_branch.id if resolved_branch else None,
+                specialty_id=resolved_specialty.id if resolved_specialty else None,
+            )
+        else:
+            doctor = self._draft_doctor(draft, resolved_branch, resolved_specialty)
+        resolved_doctor = doctor.value
+
+        new_draft = BookingDraft(
+            branch_id=resolved_branch.id if resolved_branch else None,
+            specialty_id=(
+                resolved_specialty.id
+                if resolved_specialty
+                else resolved_doctor.specialty_id
+                if resolved_doctor
+                else None
+            ),
+            doctor_id=resolved_doctor.id if resolved_doctor else None,
+        )
+
+        if resolved_branch is None:
             return self._resolution_clarification(
                 action=ActionName.BOOK_APPOINTMENT,
                 field="branch",
                 status=branch.status,
-                language=intent_result.language,
-                candidates=self._booking_branch_options(state, branch),
-            )
+                language=language,
+                candidates=self._booking_branch_options(
+                    branch, doctor, resolved_specialty
+                ),
+            ), new_draft
 
-        resolved_branch = branch.value
-        assert resolved_branch is not None
-        specialty = self._resolver.resolve_specialty(intent_result.specialty_name)
         if specialty.status in {
             ResolutionStatus.NOT_FOUND,
             ResolutionStatus.AMBIGUOUS,
@@ -365,69 +461,89 @@ class ChatWorkflow:
                 action=ActionName.BOOK_APPOINTMENT,
                 field="specialty",
                 status=specialty.status,
-                language=intent_result.language,
+                language=language,
                 candidates=(
                     list(specialty.matches)
                     or self._directory.list_specialties(resolved_branch.id)
                 ),
-            )
+            ), new_draft
 
-        resolved_specialty = specialty.value
-        doctor = self._resolver.resolve_doctor(
-            intent_result.doctor_name,
-            branch_id=resolved_branch.id,
-            specialty_id=resolved_specialty.id if resolved_specialty else None,
-        )
-        if doctor.status is not ResolutionStatus.RESOLVED:
+        if resolved_doctor is None:
             return self._resolution_clarification(
                 action=ActionName.BOOK_APPOINTMENT,
                 field="doctor",
                 status=doctor.status,
-                language=intent_result.language,
+                language=language,
                 candidates=list(doctor.matches)
                 or self._directory.list_doctors(
                     branch_id=resolved_branch.id,
                     specialty_id=resolved_specialty.id if resolved_specialty else None,
                 ),
-            )
+            ), new_draft
 
-        resolved_doctor = doctor.value
-        assert resolved_doctor is not None
         details = self._directory.get_booking_details(
             resolved_doctor.id,
             resolved_branch.id,
         )
-        return ActionResponse(
+        response = ActionResponse(
             action=ActionName.BOOK_APPOINTMENT,
             status=ActionStatus.READY,
             data=BookingData(**details.model_dump()),
         )
+        return response, BookingDraft()
+
+    @staticmethod
+    def _known(getter, entity_id: str | None) -> EntityResolution:
+        """Treat an id remembered from an earlier turn as already resolved."""
+        if entity_id is None:
+            return EntityResolution.from_matches(None, [])
+        try:
+            entity = getter(entity_id)
+        except EntityNotFoundError:
+            return EntityResolution.from_matches(None, [])
+        return EntityResolution(
+            query=entity_id,
+            status=ResolutionStatus.RESOLVED,
+            matches=(entity,),
+        )
+
+    def _draft_doctor(
+        self,
+        draft: BookingDraft,
+        branch: Branch | None,
+        specialty: Specialty | None,
+    ) -> EntityResolution[Doctor]:
+        """Reuse the remembered doctor only if they still fit the request."""
+        resolution = self._known(self._directory.get_doctor, draft.doctor_id)
+        doctor = resolution.value
+        if doctor is None:
+            return resolution
+        if branch is not None and branch.id not in doctor.branch_ids:
+            return EntityResolution.from_matches(None, [])
+        if specialty is not None and doctor.specialty_id != specialty.id:
+            return EntityResolution.from_matches(None, [])
+        return resolution
 
     def _booking_branch_options(
         self,
-        state: ChatState,
         branch: EntityResolution[Branch],
+        doctor: EntityResolution[Doctor],
+        specialty: Specialty | None,
     ) -> list[Branch]:
         """Offer only branches where the requested doctor or specialty exists."""
         if branch.matches:
             return list(branch.matches)
 
-        intent_result = state["intent_result"]
         branches = self._directory.list_branches()
-        if intent_result.doctor_name:
-            try:
-                doctors = self._directory.find_doctors(intent_result.doctor_name)
-            except ValueError:  # e.g. only a title such as "Dr."
-                doctors = []
-            if doctors:
-                branch_ids = {bid for doctor in doctors for bid in doctor.branch_ids}
-                return [item for item in branches if item.id in branch_ids]
-
-        specialty = self._resolver.resolve_specialty(intent_result.specialty_name)
-        if specialty.value is not None:
-            return [
-                item for item in branches if specialty.value.id in item.specialty_ids
-            ]
+        if doctor.matches:
+            branch_ids = {
+                branch_id
+                for candidate in doctor.matches
+                for branch_id in candidate.branch_ids
+            }
+            return [item for item in branches if item.id in branch_ids]
+        if specialty is not None:
+            return [item for item in branches if specialty.id in item.specialty_ids]
         return branches
 
     def _unknown_action(self, state: ChatState) -> ActionResponse:
@@ -460,7 +576,54 @@ class ChatWorkflow:
             ChatRole.ASSISTANT,
             assistant_content,
         )
+        self._session_store.save_state(
+            request.session_id,
+            self._next_conversation_state(state),
+        )
         return {}
+
+    @staticmethod
+    def _next_conversation_state(state: ChatState) -> ConversationState:
+        """Decide what the next turn should remember from this one."""
+        conversation = state["conversation"]
+        response = state["response"]
+        booking = conversation.booking
+
+        if state["triage"].level is TriageLevel.EMERGENCY:
+            return ConversationState()
+
+        if isinstance(response, MedicalResponse):
+            if response.suggested_specialty_id is not None:
+                booking = booking.model_copy(
+                    update={
+                        "specialty_id": response.suggested_specialty_id,
+                        "doctor_id": None,
+                    }
+                )
+            return ConversationState(booking=booking, booking_offered=True)
+
+        if response.action is ActionName.BOOK_APPOINTMENT:
+            if response.status is ActionStatus.READY:
+                return ConversationState()
+            return ConversationState(
+                booking=state.get("booking_draft", booking),
+                pending_action=ActionName.BOOK_APPOINTMENT,
+            )
+
+        if response.status is ActionStatus.NEEDS_CLARIFICATION:
+            return ConversationState(booking=booking, pending_action=response.action)
+
+        # Remember what the user just looked at: "book with Dr. Layla" after
+        # listing Riyadh cardiologists should not ask for the branch again.
+        data = response.data
+        updates = {}
+        if isinstance(data, (DoctorsData, SpecialtiesData)) and data.branch:
+            updates["branch_id"] = data.branch.id
+        if isinstance(data, DoctorsData) and data.specialty:
+            updates["specialty_id"] = data.specialty.id
+        if isinstance(data, DoctorsData) and len(data.doctors) == 1:
+            updates["doctor_id"] = data.doctors[0].id
+        return ConversationState(booking=booking.model_copy(update=updates))
 
     def _resolution_clarification(
         self,

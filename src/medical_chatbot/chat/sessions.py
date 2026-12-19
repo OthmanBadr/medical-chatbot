@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 from medical_chatbot.chat.contracts import (
     ChatRole,
     ConversationMessage,
+    ConversationState,
     NonEmptyText,
     SessionId,
 )
@@ -29,6 +30,10 @@ class SessionStore(Protocol):
 
     def get_history(self, session_id: str) -> list[ConversationMessage]: ...
 
+    def get_state(self, session_id: str) -> ConversationState: ...
+
+    def save_state(self, session_id: str, state: ConversationState) -> None: ...
+
     def clear(self, session_id: str) -> None: ...
 
 
@@ -37,6 +42,7 @@ class InMemorySessionStore:
 
     def __init__(self) -> None:
         self._sessions: dict[str, list[ConversationMessage]] = {}
+        self._states: dict[str, ConversationState] = {}
         self._lock = RLock()
 
     def append_message(
@@ -59,8 +65,19 @@ class InMemorySessionStore:
         with self._lock:
             return list(self._sessions.get(validated_session_id, []))
 
+    def get_state(self, session_id: str) -> ConversationState:
+        validated_session_id = session_id_adapter.validate_python(session_id)
+        with self._lock:
+            return self._states.get(validated_session_id, ConversationState())
+
+    def save_state(self, session_id: str, state: ConversationState) -> None:
+        validated_session_id = session_id_adapter.validate_python(session_id)
+        with self._lock:
+            self._states[validated_session_id] = state
+
     def clear(self, session_id: str) -> None:
         validated_session_id = session_id_adapter.validate_python(session_id)
         with self._lock:
             self._sessions.pop(validated_session_id, None)
+            self._states.pop(validated_session_id, None)
 

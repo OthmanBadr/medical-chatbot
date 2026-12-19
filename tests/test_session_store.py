@@ -1,7 +1,12 @@
 import pytest
 from pydantic import ValidationError
 
-from medical_chatbot.chat import ChatRole, InMemorySessionStore
+from medical_chatbot.chat import (
+    BookingDraft,
+    ChatRole,
+    ConversationState,
+    InMemorySessionStore,
+)
 
 
 @pytest.fixture
@@ -69,3 +74,19 @@ def test_clear_removes_only_requested_session(
     assert store.get_history("session_one") == []
     assert len(store.get_history("session_two")) == 1
 
+
+
+def test_conversation_state_defaults_saves_and_clears(
+    store: InMemorySessionStore,
+) -> None:
+    assert store.get_state("session_state") == ConversationState()
+
+    state = ConversationState(
+        booking=BookingDraft(branch_id="branch_cairo"),
+        booking_offered=True,
+    )
+    store.save_state("session_state", state)
+    assert store.get_state("session_state") == state
+
+    store.clear("session_state")
+    assert store.get_state("session_state") == ConversationState()

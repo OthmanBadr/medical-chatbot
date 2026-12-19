@@ -425,3 +425,99 @@ def test_arabic_clarification_lists_arabic_names() -> None:
     assert isinstance(response, ActionResponse)
     assert response.missing_fields == ["branch"]
     assert "فرع القاهرة" in response.question
+
+
+def chat(workflow: ChatWorkflow, session_id: str, message: str):
+    return workflow.invoke(ChatRequest(session_id=session_id, message=message))
+
+
+def test_yes_after_medical_answer_books_the_suggested_specialty() -> None:
+    workflow = build_workflow_with_responder(FixedResponder("specialty_neurology"))
+    session = "session_multi_turn"
+
+    assert isinstance(chat(workflow, session, "I have a headache"), MedicalResponse)
+
+    branch_question = chat(workflow, session, "Yes")
+    assert isinstance(branch_question, ActionResponse)
+    assert branch_question.action.value == "book_appointment"
+    assert branch_question.missing_fields == ["branch"]
+
+    doctor_question = chat(workflow, session, "Cairo")
+    assert isinstance(doctor_question, ActionResponse)
+    assert doctor_question.missing_fields == ["doctor"]
+    assert [option.id for option in doctor_question.options] == [
+        "doctor_sarah_hassan"
+    ]
+
+    booking = chat(workflow, session, "Dr. Sarah")
+    assert isinstance(booking, ActionResponse)
+    assert booking.status is ActionStatus.READY
+    assert booking.data.doctor.id == "doctor_sarah_hassan"
+    assert booking.data.branch.id == "branch_cairo"
+
+
+def test_arabic_yes_after_medical_answer_starts_booking() -> None:
+    passage = RetrievedPassage(
+        id="test_headache_ar",
+        language=Language.ARABIC,
+        topic="صداع",
+        content="نص تجريبي.",
+        keywords=["صداع"],
+    )
+    workflow, _ = build_workflow(passages=[passage])
+
+    chat(workflow, "session_yes_ar", "عندي صداع")
+    response = chat(workflow, "session_yes_ar", "أيوة")
+
+    assert isinstance(response, ActionResponse)
+    assert response.action.value == "book_appointment"
+
+
+def test_doctor_named_earlier_is_kept_while_asking_for_branch() -> None:
+    workflow, _ = build_workflow()
+
+    chat(workflow, "session_keep_doctor", "Book an appointment with Dr. Sarah")
+    booking = chat(workflow, "session_keep_doctor", "The Cairo branch please")
+
+    assert isinstance(booking, ActionResponse)
+    assert booking.status is ActionStatus.READY
+    assert booking.data.doctor.id == "doctor_sarah_hassan"
+
+
+def test_booking_after_listing_doctors_reuses_that_branch() -> None:
+    workflow, _ = build_workflow()
+
+    chat(
+        workflow,
+        "session_list_then_book",
+        "Who are the cardiologists at the Riyadh branch?",
+    )
+    booking = chat(workflow, "session_list_then_book", "Book with Dr. Layla")
+
+    assert isinstance(booking, ActionResponse)
+    assert booking.status is ActionStatus.READY
+    assert booking.data.branch.id == "branch_riyadh"
+    assert booking.data.doctor.id == "doctor_layla_nasser"
+
+
+def test_emergency_clears_the_booking_offer() -> None:
+    workflow = build_workflow_with_responder(FixedResponder("specialty_neurology"))
+    session = "session_emergency_reset"
+
+    chat(workflow, session, "I have a headache")
+    chat(workflow, session, "Now I have chest pain and can't breathe")
+    response = chat(workflow, session, "Yes")
+
+    assert isinstance(response, MedicalResponse)
+
+
+def test_completed_booking_does_not_leak_into_the_next_one() -> None:
+    workflow, _ = build_workflow()
+    session = "session_after_booking"
+
+    first = chat(workflow, session, "Book with Dr. Sarah at the Cairo branch")
+    assert first.status is ActionStatus.READY
+
+    second = chat(workflow, session, "Book an appointment")
+    assert isinstance(second, ActionResponse)
+    assert second.missing_fields == ["branch"]

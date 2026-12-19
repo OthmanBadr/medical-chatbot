@@ -127,6 +127,22 @@ class MedicalResponse(ContractModel):
     sources: list[str] = Field(default_factory=list)
 
 
+class BookingDraft(ContractModel):
+    """Booking details gathered so far in a conversation, as verified ids."""
+
+    branch_id: str | None = None
+    specialty_id: str | None = None
+    doctor_id: str | None = None
+
+
+class ConversationState(ContractModel):
+    """Structured memory carried between turns of one session."""
+
+    booking: BookingDraft = Field(default_factory=BookingDraft)
+    pending_action: ActionName | None = None
+    booking_offered: bool = False
+
+
 class ClarificationOption(ContractModel):
     """One verified choice the user can pick to answer a clarification."""
 

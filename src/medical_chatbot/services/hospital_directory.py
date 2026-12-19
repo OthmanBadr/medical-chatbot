@@ -75,6 +75,14 @@ class HospitalDirectory:
 
         return sorted(specialties, key=lambda specialty: specialty.name.en)
 
+    def get_branch(self, branch_id: str) -> Branch:
+        """Return one branch by id or raise EntityNotFoundError."""
+        return self._get_branch(branch_id)
+
+    def get_doctor(self, doctor_id: str) -> Doctor:
+        """Return one doctor by id or raise EntityNotFoundError."""
+        return self._get_doctor(doctor_id)
+
     def get_specialty(self, specialty_id: str) -> Specialty:
         """Return one specialty by id or raise EntityNotFoundError."""
         return self._get_specialty(specialty_id)

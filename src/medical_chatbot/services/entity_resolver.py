@@ -100,7 +100,10 @@ class HospitalEntityResolver:
         if name is None:
             return EntityResolution.from_matches(name, [])
 
-        matches = self._directory.find_doctors(name)
+        try:
+            matches = self._directory.find_doctors(name)
+        except ValueError:  # e.g. only a title such as "Dr."
+            return EntityResolution.from_matches(None, [])
         if branch_id is not None:
             matches = [doctor for doctor in matches if branch_id in doctor.branch_ids]
         if specialty_id is not None:
