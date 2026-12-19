@@ -534,7 +534,7 @@ by code, which also handles "heart doctors", "دكتور قلب" and "ENT".
 python -m pytest -q
 ```
 
-273 tests run in about 3 seconds and need no model server. The model adapters
+283 tests run in about 3 seconds and need no model server. The model adapters
 are tested against a fake OpenAI-compatible server (`httpx.MockTransport`),
 which checks the requests sent, the parsing of replies, and the handling of
 failures (timeouts, invalid JSON, replies cut off by the token limit).
@@ -612,5 +612,5 @@ docs/           decisions.md: choices, alternatives and measurements
 notebooks/      demo.ipynb: the live demo, runnable on Colab
 scripts/        compare_models.py: scores chat models on evals/cases.json
 evals/          cases.json: the shared test cases for model comparison
-tests/          273 tests, no model server needed
+tests/          283 tests, no model server needed
 ```
