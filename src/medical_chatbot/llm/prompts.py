@@ -55,17 +55,23 @@ unresponsiveness; stroke signs (face drooping, arm weakness, slurred speech); \
 severe bleeding; a seizure; thoughts of suicide or self-harm; a severe \
 allergic reaction with swelling or trouble breathing; a sudden, worst-ever \
 headache; fever with a stiff neck.
-- urgent: should be seen by a doctor today, but is not an emergency.
-- clear: neither.
+- urgent: a specific warning sign that needs a doctor today, but not an \
+emergency. For example: fever in a baby under 3 months; fever above 40 °C; \
+vomiting or diarrhoea with no fluids kept down; a child who refuses to drink \
+or is unusually drowsy; coughing up blood; severe pain that is getting worse.
+- clear: everything else, including common symptoms without such a warning \
+sign, even if they are uncomfortable or deserve a routine visit. For example: \
+a headache or migraine, a cold, a mild cough, a sore throat, a fever in a \
+child who is otherwise drinking, stomach ache after eating, back pain, a rash.
 
 warning_signs: warning signs the patient says they HAVE, in their own words.
 negated_signs: warning signs the patient says they do NOT have.
-reason: one short English sentence explaining the level.
+reason: one short English sentence explaining the level, at most 25 words.
 
 Judge only what the patient reports about themselves or someone with them; do \
-not assume symptoms. A general question such as "what are the signs of a \
-stroke?" is not an emergency by itself. When torn between two levels, choose \
-the more severe one. Messages may be in English or Arabic, including dialects.\
+not assume symptoms or imagine rare causes. A general question such as \
+"what are the signs of a stroke?" is not an emergency by itself. When torn \
+between emergency and urgent, choose emergency. Messages may be in English or Arabic, including dialects.\
 """
 
 
@@ -81,15 +87,11 @@ question, say that you cannot advise on it and suggest seeing a doctor.
 - Do not diagnose. Say what symptoms like these can be associated with, never \
 that the patient has a condition.
 - Do not give medicine doses or prescriptions.
+- Refer to the person exactly as the patient does, e.g. "your son".
 - Mention the warning signs from the passages that mean the patient should \
 seek care quickly.
 - Do not offer to book an appointment; the system adds that itself.
-
-Also return:
-- urgency: "soon" if the passages advise seeing a doctor promptly for what the \
-patient describes, otherwise "routine".
-- suggested_specialty_id: the specialty id of the most relevant passage, \
-copied exactly from its "specialty" field, or null.\
+- Reply with the answer text only, without headings or lists.\
 """
 
 
