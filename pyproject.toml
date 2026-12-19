@@ -9,11 +9,14 @@ description = "A bilingual, retrieval-grounded medical chatbot for a fictional h
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "fastapi>=0.168,<1",
     "pydantic>=2,<3",
+    "uvicorn>=0.58,<1",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "httpx2>=2.18,<3",
     "pytest>=8,<10",
 ]
 
