@@ -1,11 +1,27 @@
 """Deterministic queries over validated hospital directory data."""
 
+import re
 import unicodedata
 from pathlib import Path
+from typing import Protocol, TypeVar
 
 from medical_chatbot.data import load_hospital_dataset
-from medical_chatbot.domain import Branch, Doctor, Hospital, HospitalDataset, Specialty
+from medical_chatbot.domain import (
+    Branch,
+    Doctor,
+    Hospital,
+    HospitalDataset,
+    LocalizedText,
+    Specialty,
+)
 from medical_chatbot.domain.models import DomainModel
+
+
+class _HasLocalizedName(Protocol):
+    name: LocalizedText
+
+
+NamedEntityT = TypeVar("NamedEntityT", bound=_HasLocalizedName)
 
 
 class EntityNotFoundError(LookupError):
@@ -84,17 +100,31 @@ class HospitalDirectory:
 
         return sorted(doctors, key=lambda doctor: doctor.name.en)
 
+    def find_branches(self, name_query: str) -> list[Branch]:
+        """Find branches by an English or Arabic name fragment."""
+        return self._find_by_localized_name(
+            name_query,
+            list(self._branches.values()),
+        )
+
+    def find_specialties(self, name_query: str) -> list[Specialty]:
+        """Find specialties by an English or Arabic name fragment."""
+        return self._find_by_localized_name(
+            name_query,
+            list(self._specialties.values()),
+        )
+
     def find_doctors(self, name_query: str) -> list[Doctor]:
         """Find doctors by a case-insensitive English or Arabic name fragment."""
-        normalized_query = self._normalize(name_query)
+        normalized_query = self._normalize(name_query, remove_titles=True)
         if not normalized_query:
             raise ValueError("doctor name query cannot be empty")
 
         matches = [
             doctor
             for doctor in self._doctors.values()
-            if normalized_query in self._normalize(doctor.name.en)
-            or normalized_query in self._normalize(doctor.name.ar)
+            if normalized_query in self._normalize(doctor.name.en, remove_titles=True)
+            or normalized_query in self._normalize(doctor.name.ar, remove_titles=True)
         ]
         return sorted(matches, key=lambda doctor: doctor.name.en)
 
@@ -137,7 +167,30 @@ class HospitalDirectory:
         except KeyError as exc:
             raise EntityNotFoundError(f"unknown doctor '{doctor_id}'") from exc
 
+    def _find_by_localized_name(
+        self,
+        name_query: str,
+        entities: list[NamedEntityT],
+    ) -> list[NamedEntityT]:
+        normalized_query = self._normalize(name_query)
+        if not normalized_query:
+            raise ValueError("name query cannot be empty")
+
+        matches = [
+            entity
+            for entity in entities
+            if normalized_query in self._normalize(entity.name.en)
+            or normalized_query in self._normalize(entity.name.ar)
+        ]
+        return sorted(matches, key=lambda entity: entity.name.en)
+
     @staticmethod
-    def _normalize(value: str) -> str:
-        return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+    def _normalize(value: str, *, remove_titles: bool = False) -> str:
+        normalized = unicodedata.normalize("NFKC", value).casefold()
+        normalized = re.sub(r"[^\w\s]", " ", normalized)
+        tokens = normalized.split()
+        if remove_titles:
+            titles = {"dr", "doctor", "د", "دكتور", "دكتورة"}
+            tokens = [token for token in tokens if token not in titles]
+        return " ".join(tokens)
 
