@@ -91,7 +91,7 @@ Design principles:
 
 ### Retrieval
 
-The knowledge base has 26 topics, each in English and Arabic (52 passages).
+The knowledge base has 27 topics, each in English and Arabic (54 passages).
 Search is hybrid:
 
 - **BM25** with light English and Arabic normalization and stemming, so exact
@@ -131,18 +131,51 @@ Alternatives considered (Jais, ALLaM, Llama, hosted APIs, in-process
 `transformers`, FAISS) and the reasons for rejecting them are in
 [docs/decisions.md](docs/decisions.md).
 
+### Comparing models
+
+[scripts/compare_models.py](scripts/compare_models.py) runs any chat model
+through the app's own prompts and adapters on the cases in
+[evals/cases.json](evals/cases.json), and scores each job separately:
+
+| Task | Cases | Scored as |
+|---|---|---|
+| Intent | 15 | right intent, and names that resolve to the right hospital IDs |
+| Safety triage | 14 | right level; missed emergencies and over-triage counted separately |
+| Relevance | 10 | keeps only passages about the problem, or none for a burn or a bee sting |
+| Answers | 7 | right language, uses the passage, no diagnosis, dose or booking offer, says "no guidance" when nothing matches |
+
+It also records seconds per call and the memory the model uses. Results go to
+`evals/results/`: a JSON file per model, and `summary.md` with a table of
+every model run so far and the answers to read by eye.
+
+On a laptop it runs with the Ollama setup below. On a free Colab GPU (T4),
+with the repository installed as in the notebook:
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+nohup ollama serve > ollama.log 2>&1 &
+ollama pull qwen3-embedding:0.6b
+python scripts/compare_models.py --pull \
+  --model qwen3:4b-instruct-2507-q8_0 --model qwen3:8b --model gemma3:12b
+```
+
+Each model takes about 5–10 minutes on a T4. Use instruct (non-thinking)
+models: a thinking model spends its token budget reasoning and fails the
+JSON tasks.
+
 ---
 
 ## Prompt design
 
 All prompts are in one file:
 [src/medical_chatbot/llm/prompts.py](src/medical_chatbot/llm/prompts.py).
-There are three model calls per medical turn, each with a narrow job:
+There are four model calls per medical turn, each with a narrow job:
 
 | Call | Output | Key rules |
 |---|---|---|
 | Intent | JSON: intent + branch/specialty/doctor names | Copy names exactly as written, never translate or invent; a short "yes" after a booking offer means booking; use the conversation only to understand the current message |
 | Safety triage | JSON: level, warning signs present, signs denied, reason | Concrete examples for each level; judge only what the patient reports; when torn between emergency and urgent, choose emergency |
+| Relevance | JSON: ids of the passages about the patient's problem | A passage that only shares words does not count (heartburn is not a burn); each passage lists its everyday and dialect names; none apply → the bot says it has no guidance |
 | Medical answer | Plain text | Write in the patient's language; 3–5 sentences; only facts from the passages; do not diagnose; no doses; mention warning signs; do not offer booking (code adds it) |
 
 Choices that came from testing, not guesswork:
@@ -163,6 +196,12 @@ Choices that came from testing, not guesswork:
 - **History is labelled.** Earlier turns appear under "Recent conversation",
   separate from the "CURRENT message", so the model does not answer an old
   question.
+- **Relevance is checked in a separate call.** Search found heartburn for "I
+  burned my hand", and the answer model wrote burn advice that is not in the
+  knowledge base. Telling it to refuse in the same prompt did not work: it
+  still wrote advice. As a separate yes/no judgement it got all ten test cases
+  right, including dialect ("سخونية" is a child's fever) once each passage
+  listed its keywords. If the check fails, the answer uses all passages.
 - **The answer language is set by code.** The prompt says "Write in Arabic",
   based on the detected script, rather than "reply in the user's language".
 
@@ -198,7 +237,7 @@ About 4.9 GB in total. Ollama serves them at `http://localhost:11434`.
 uvicorn medical_chatbot.bootstrap:create_production_app --factory
 ```
 
-The first start embeds the 52 passages (about 50 s on CPU) and caches them in
+The first start embeds the 54 passages (about 50 s on CPU) and caches them in
 `.cache/`. Later starts are instant. Open http://localhost:8000/docs for the
 interactive API.
 
@@ -284,7 +323,7 @@ All data is fictional and lives in [data/](data/):
   Medical Group, 3 branches (Cairo, Alexandria, Riyadh), 8 specialties, 20
   doctors, all with English and Arabic names. Validated by Pydantic models and
   cross-reference checks at load time.
-- **[medical_knowledge.json](data/knowledge_base/medical_knowledge.json):** 26
+- **[medical_knowledge.json](data/knowledge_base/medical_knowledge.json):** 27
   common conditions in English and Arabic: self-care, when to see a doctor, and
   red flags. Each entry carries the keywords patients actually use (including
   dialect) and a recommended specialty that must exist in the hospital data.
@@ -456,7 +495,7 @@ by code, which also handles "heart doctors", "دكتور قلب" and "ENT".
 python -m pytest -q
 ```
 
-236 tests run in about 3 seconds and need no model server. The model adapters
+273 tests run in about 3 seconds and need no model server. The model adapters
 are tested against a fake OpenAI-compatible server (`httpx.MockTransport`),
 which checks the requests sent, the parsing of replies, and the handling of
 failures (timeouts, invalid JSON, replies cut off by the token limit).

@@ -32,6 +32,7 @@ from medical_chatbot.chat import (
 from medical_chatbot.domain import Branch, Doctor, Specialty
 from medical_chatbot.knowledge import MedicalRetriever, RetrievedPassage
 from medical_chatbot.llm import (
+    NoMatchingGuidance,
     IntentClassifier,
     MedicalResponder,
     QueryRewriter,
@@ -59,6 +60,29 @@ AFFIRMATIVE_REPLIES = frozenset(
     )
     for token in tokenize(word)
 )
+
+NEGATIVE_REPLIES = frozenset(
+    token
+    for word in ("no", "nope", "nah", "cancel", "لا", "لاء", "بلاش", "الغي")
+    for token in tokenize(word)
+)
+# "مش" alone is too common ("مش فاهم"), so only "مش عايز" and its forms count.
+NOT_WANTING = frozenset(
+    token for word in ("عايز", "عايزة", "عاوز", "عاوزة") for token in tokenize(word)
+)
+
+
+def is_declining(message: str) -> bool:
+    """A short reply that says no, such as "no", "I told you no" or "لا شكرا"."""
+    tokens = tokenize(message)
+    if not tokens or len(tokens) > 5:
+        return False
+    if any(token in NEGATIVE_REPLIES for token in tokens):
+        return True
+    return any(
+        first == "مش" and second in NOT_WANTING
+        for first, second in zip(tokens, tokens[1:])
+    )
 
 
 class ChatWorkflow:
@@ -121,7 +145,7 @@ class ChatWorkflow:
                 "medical": "retrieve_medical_context",
                 "action": "handle_action",
                 "small_talk": "small_talk_response",
-                "unavailable": "save_history",
+                "answered": "save_history",
             },
         )
         builder.add_edge("small_talk_response", "save_history")
@@ -186,12 +210,63 @@ class ChatWorkflow:
                 "intent_result": IntentResult(intent=Intent.UNKNOWN, language=language),
                 "response": self._unavailable_response(language),
             }
-        result = self._continue_conversation(
-            result,
-            request.message,
-            state["conversation"],
+        conversation = state["conversation"]
+        mentions_entity = any(
+            (result.branch_name, result.specialty_name, result.doctor_name)
         )
+        booking_in_play = (
+            conversation.pending_action is ActionName.BOOK_APPOINTMENT
+            or conversation.booking_offered
+        )
+        # "no" to a booking question or offer ends it, whatever the model
+        # called it. "No, Alexandria" names something, so it continues instead.
+        if booking_in_play and not mentions_entity and is_declining(request.message):
+            return {
+                "intent_result": result.model_copy(update={"intent": Intent.SMALL_TALK}),
+                "response": self._declined_booking_response(
+                    detect_language(request.message), conversation.booking
+                ),
+                "declined_booking": True,
+            }
+        result = self._continue_conversation(result, request.message, conversation)
         return {"intent_result": result}
+
+    def _declined_booking_response(
+        self, language: Language, draft: BookingDraft
+    ) -> MessageResponse:
+        """Confirm nothing was booked, and say where else the specialty is."""
+        answer = self._text(
+            language,
+            en="No problem, I haven't booked anything.",
+            ar="لا مشكلة، لم أحجز أي موعد.",
+        )
+        if draft.specialty_id and draft.branch_id:
+            specialty = self._known(self._directory.get_specialty, draft.specialty_id).value
+            others = [
+                branch
+                for branch in self._directory.list_branches()
+                if draft.specialty_id in branch.specialty_ids
+                and branch.id != draft.branch_id
+            ]
+            if specialty and others:
+                separator = "، " if language is Language.ARABIC else ", "
+                names = separator.join(
+                    b.name.ar if language is Language.ARABIC else b.name.en
+                    for b in others
+                )
+                answer += " " + self._text(
+                    language,
+                    en=f"{specialty.name.en} is also available at: {names}. Tell me "
+                    "if you'd like one of those, or another doctor.",
+                    ar=f"يتوفر تخصص {specialty.name.ar} أيضًا في: {names}. أخبرني إذا "
+                    "كنت تفضل أحدها، أو طبيبًا آخر.",
+                )
+        answer += " " + self._text(
+            language,
+            en="How else can I help?",
+            ar="كيف يمكنني مساعدتك أيضًا؟",
+        )
+        return MessageResponse(language=language, answer=answer)
 
     @staticmethod
     def _continue_conversation(
@@ -210,7 +285,8 @@ class ChatWorkflow:
         )
         # A short "yes" right after a booking offer accepts it, whatever the
         # model called it (it labelled the Egyptian "أيوه" as small talk).
-        if conversation.booking_offered and is_affirmative:
+        booking_pending = conversation.pending_action is ActionName.BOOK_APPOINTMENT
+        if (conversation.booking_offered or booking_pending) and is_affirmative:
             return result.model_copy(update={"intent": Intent.BOOK_APPOINTMENT})
 
         pending = conversation.pending_action
@@ -236,9 +312,9 @@ class ChatWorkflow:
     @staticmethod
     def _route_intent(
         state: ChatState,
-    ) -> Literal["medical", "action", "small_talk", "unavailable"]:
-        if state.get("response") is not None:
-            return "unavailable"
+    ) -> Literal["medical", "action", "small_talk", "answered"]:
+        if state.get("response") is not None:  # answered while classifying
+            return "answered"
         intent = state["intent_result"].intent
         if intent is Intent.MEDICAL_QUESTION:
             return "medical"
@@ -285,6 +361,8 @@ class ChatWorkflow:
                     state["history"],
                     passages,
                 )
+            except NoMatchingGuidance:
+                response = self._no_context_response(state["intent_result"].language)
             except Exception:
                 logger.warning("medical responder failed", exc_info=True)
                 response = self._passage_fallback_response(
@@ -537,16 +615,25 @@ class ChatWorkflow:
             ), new_draft
 
         if resolved_doctor is None:
+            candidates = list(doctor.matches) or self._directory.list_doctors(
+                branch_id=resolved_branch.id,
+                specialty_id=resolved_specialty.id if resolved_specialty else None,
+            )
+            if doctor.status is ResolutionStatus.MISSING and candidates:
+                return self._doctor_question(
+                    language, resolved_branch, resolved_specialty, candidates
+                ), (
+                    # One doctor: remember them, so "yes" confirms the booking.
+                    new_draft.model_copy(update={"doctor_id": candidates[0].id})
+                    if len(candidates) == 1
+                    else new_draft
+                )
             return self._resolution_clarification(
                 action=ActionName.BOOK_APPOINTMENT,
                 field="doctor",
                 status=doctor.status,
                 language=language,
-                candidates=list(doctor.matches)
-                or self._directory.list_doctors(
-                    branch_id=resolved_branch.id,
-                    specialty_id=resolved_specialty.id if resolved_specialty else None,
-                ),
+                candidates=candidates,
             ), new_draft
 
         details = self._directory.get_booking_details(
@@ -559,6 +646,63 @@ class ChatWorkflow:
             data=BookingData(**details.model_dump()),
         )
         return response, BookingDraft()
+
+    def _doctor_question(
+        self,
+        language: Language,
+        branch: Branch,
+        specialty: Specialty | None,
+        candidates: Sequence[Doctor],
+    ) -> ActionResponse:
+        """Ask for the doctor, saying which branch and specialty are assumed.
+
+        The branch may come from an earlier turn ("doctors in Cairo"), so the
+        question names it and says another branch is possible.
+        """
+        arabic = language is Language.ARABIC
+        branch_name = branch.name.ar if arabic else branch.name.en
+        specialty_name = (
+            (specialty.name.ar if arabic else specialty.name.en) if specialty else None
+        )
+        names = ("، " if arabic else ", ").join(
+            doctor.name.ar if arabic else doctor.name.en for doctor in candidates
+        )
+        if len(candidates) == 1:
+            question = self._text(
+                language,
+                en=(
+                    f"Our {specialty_name + ' ' if specialty_name else ''}doctor at "
+                    f"{branch_name} is {names}. Shall I book this appointment? "
+                    "You can also name another branch."
+                ),
+                ar=(
+                    f"الطبيب المتاح{' في تخصص ' + specialty_name if specialty_name else ''} "
+                    f"في {branch_name}: {names}. هل أحجز لك هذا الموعد؟ "
+                    "يمكنك أيضًا اختيار فرع آخر."
+                ),
+            )
+        else:
+            question = self._text(
+                language,
+                en=(
+                    f"Which {specialty_name + ' ' if specialty_name else ''}doctor at "
+                    f"{branch_name} would you prefer: {names}?"
+                ),
+                ar=(
+                    f"أي طبيب{' في تخصص ' + specialty_name if specialty_name else ''} "
+                    f"في {branch_name} تفضل: {names}؟"
+                ),
+            )
+        return ActionResponse(
+            action=ActionName.BOOK_APPOINTMENT,
+            status=ActionStatus.NEEDS_CLARIFICATION,
+            missing_fields=["doctor"],
+            question=question,
+            options=[
+                ClarificationOption(id=doctor.id, name=doctor.name)
+                for doctor in candidates
+            ],
+        )
 
     @staticmethod
     def _known(getter, entity_id: str | None) -> EntityResolution:
@@ -669,6 +813,10 @@ class ChatWorkflow:
                     }
                 )
             return ConversationState(booking=booking, booking_offered=True)
+
+        if state.get("declined_booking"):
+            # Keep branch and specialty for "then Alexandria", drop the doctor.
+            return ConversationState(booking=booking.model_copy(update={"doctor_id": None}))
 
         if isinstance(response, MessageResponse):
             if state["intent_result"].intent is Intent.UNKNOWN:

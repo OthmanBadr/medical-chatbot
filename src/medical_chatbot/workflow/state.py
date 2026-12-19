@@ -24,4 +24,5 @@ class ChatState(TypedDict, total=False):
     retrieval_query: str
     passages: list[RetrievedPassage]
     response: ChatResponse
+    declined_booking: bool
 

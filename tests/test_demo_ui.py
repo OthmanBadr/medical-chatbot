@@ -87,3 +87,54 @@ def test_message_text_reads_plain_and_gradio_6_content() -> None:
     assert message_text("hello") == "hello"
     assert message_text([{"type": "text", "text": "عايز أحجز"}]) == "عايز أحجز"
     assert message_text({"type": "text", "text": "hi"}) == "hi"
+
+
+def test_doctor_listing_shows_count_specialty_and_branches() -> None:
+    from pathlib import Path
+
+    from medical_chatbot.demo_ui import load_names
+
+    names = load_names(
+        Path(__file__).resolve().parents[1] / "data" / "hospital" / "hospital_dataset.json"
+    )
+    body = {
+        "type": "action",
+        "action": "find_doctor",
+        "status": "ready",
+        "data": {
+            "branch": None,
+            "specialty": None,
+            "doctors": [
+                {
+                    "id": "doctor_ahmed_mansour",
+                    "name": {"en": "Dr. Ahmed Mansour", "ar": "د. أحمد منصور"},
+                    "specialty_id": "specialty_general_medicine",
+                    "branch_ids": ["branch_cairo", "branch_alexandria"],
+                }
+            ],
+        },
+    }
+
+    text = render_reply(body, "en", names)
+
+    assert "**Doctors (1)**" in text
+    assert (
+        "- Dr. Ahmed Mansour — General Medicine · Cairo Branch, Alexandria Branch"
+        in text
+    )
+
+
+def test_listing_at_a_branch_says_where() -> None:
+    body = {
+        "type": "action",
+        "action": "list_specialties",
+        "status": "ready",
+        "data": {
+            "branch": {"id": "branch_cairo", "name": {"en": "Cairo Branch", "ar": "فرع القاهرة"}},
+            "specialties": [
+                {"id": "specialty_ent", "name": {"en": "ENT", "ar": "أنف وأذن"}},
+            ],
+        },
+    }
+
+    assert "**التخصصات في فرع القاهرة (1)**" in render_reply(body, "ar")

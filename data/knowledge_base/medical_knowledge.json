@@ -183,6 +183,41 @@
       }
     },
     {
+      "id": "cuts_wounds",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": {
+        "en": "Cuts and wounds",
+        "ar": "الجروح"
+      },
+      "keywords": {
+        "en": [
+          "cut",
+          "cuts",
+          "wound",
+          "scrape",
+          "graze",
+          "laceration",
+          "cut myself",
+          "stitches",
+          "bleeding cut"
+        ],
+        "ar": [
+          "جرح",
+          "جروح",
+          "اتجرحت",
+          "اتعورت",
+          "خدش",
+          "جرح عميق",
+          "غرز",
+          "جرح بينزف"
+        ]
+      },
+      "content": {
+        "en": "Small cuts and scrapes can usually be cared for at home. Wash your hands, rinse the wound under clean running water and clean around it gently with soap, then press on it with a clean cloth until the bleeding stops. Cover it with a clean dressing and change it every day. See a doctor the same day if the cut is deep or gaping (it may need stitches), was caused by a dirty or rusty object or an animal bite, or if your tetanus vaccination is not up to date. See a doctor if the wound becomes red, swollen, warm or oozes pus, or if you develop a fever. Seek emergency care if bleeding does not stop after 10 minutes of firm pressure or blood is spurting.",
+        "ar": "يمكن عادةً العناية بالجروح والخدوش الصغيرة في المنزل. اغسل يديك، واشطف الجرح بماء جارٍ نظيف ونظّف ما حوله برفق بالصابون، ثم اضغط عليه بقطعة قماش نظيفة حتى يتوقف النزيف. غطِّه بضمادة نظيفة وغيّرها يوميًا. راجع الطبيب في اليوم نفسه إذا كان الجرح عميقًا أو مفتوحًا (قد يحتاج إلى غرز)، أو سببه جسم متسخ أو صدئ أو عضة حيوان، أو إذا لم يكن تطعيم التيتانوس محدثًا. راجع الطبيب إذا احمرّ الجرح أو تورم أو أصبح دافئًا أو خرج منه صديد، أو إذا أصبت بحمى. اطلب رعاية طارئة إذا لم يتوقف النزيف بعد 10 دقائق من الضغط القوي أو إذا كان الدم يندفع بقوة."
+      }
+    },
+    {
       "id": "heartburn",
       "recommended_specialty_id": "specialty_gastroenterology",
       "topic": { "en": "Heartburn and acid reflux", "ar": "الحموضة وارتجاع المريء" },

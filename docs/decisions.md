@@ -134,7 +134,7 @@ dialect words to passage keywords (cheap), use a
 larger embedding model (`qwen3-embedding:4b` or `8b` on the GPU), or rewrite
 dialect into standard Arabic before search (one more model call).
 
-**Rejected:** FAISS. The knowledge base has 52 passages, and a linear scan
+**Rejected:** FAISS. The knowledge base has 54 passages, and a linear scan
 is instant at that size. FAISS can replace the scan behind
 `MedicalRetriever` if the corpus grows.
 
