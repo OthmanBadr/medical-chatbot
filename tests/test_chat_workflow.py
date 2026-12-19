@@ -702,3 +702,37 @@ def test_responder_outage_falls_back_to_the_approved_passage() -> None:
     assert "Test-only placeholder context." in response.answer
     assert response.sources == ["test_headache_en"]
     assert "book" in response.answer.lower()
+
+
+class SmallTalkClassifier:
+    """Labels every message small talk, as the live model did for "أيوه"."""
+
+    def classify(self, message, history):
+        return IntentResult(intent=Intent.SMALL_TALK, language=Language.ARABIC)
+
+
+def test_yes_after_a_booking_offer_books_even_if_the_model_calls_it_small_talk() -> None:
+    store = InMemorySessionStore()
+    store.save_state(
+        "session_aywa",
+        ConversationState(
+            booking=BookingDraft(specialty_id="specialty_pediatrics"),
+            booking_offered=True,
+        ),
+    )
+    workflow = ChatWorkflow(
+        classifier=SmallTalkClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    response = chat(workflow, "session_aywa", "أيوه")
+
+    assert isinstance(response, ActionResponse)
+    assert response.action.value == "book_appointment"
+    assert response.missing_fields == ["branch"]

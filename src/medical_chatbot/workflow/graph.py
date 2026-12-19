@@ -55,7 +55,7 @@ AFFIRMATIVE_REPLIES = frozenset(
     token
     for word in (
         "yes", "yeah", "yep", "sure", "ok", "okay",
-        "نعم", "أيوه", "أيوة", "اه", "آه", "أكيد", "تمام", "طيب", "ماشي",
+        "نعم", "أيوه", "أيوة", "اه", "آه", "أكيد", "تمام", "طيب", "ماشي", "يلا", "اوكي",
     )
     for token in tokenize(word)
 )
@@ -204,6 +204,15 @@ class ChatWorkflow:
         "Cairo" after "Which branch?" continues the pending action, and "yes"
         after a booking offer starts a booking.
         """
+        tokens = tokenize(message)
+        is_affirmative = (
+            bool(tokens) and tokens[0] in AFFIRMATIVE_REPLIES and len(tokens) <= 4
+        )
+        # A short "yes" right after a booking offer accepts it, whatever the
+        # model called it (it labelled the Egyptian "أيوه" as small talk).
+        if conversation.booking_offered and is_affirmative:
+            return result.model_copy(update={"intent": Intent.BOOK_APPOINTMENT})
+
         if result.intent not in {Intent.MEDICAL_QUESTION, Intent.UNKNOWN}:
             return result
 
@@ -213,13 +222,6 @@ class ChatWorkflow:
         )
         if pending not in {None, ActionName.UNKNOWN} and mentions_entity:
             return result.model_copy(update={"intent": Intent(pending.value)})
-
-        tokens = tokenize(message)
-        is_affirmative = (
-            bool(tokens) and tokens[0] in AFFIRMATIVE_REPLIES and len(tokens) <= 4
-        )
-        if conversation.booking_offered and is_affirmative:
-            return result.model_copy(update={"intent": Intent.BOOK_APPOINTMENT})
         return result
 
     @staticmethod
