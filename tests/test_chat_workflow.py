@@ -802,3 +802,161 @@ def test_a_full_doctor_question_during_a_booking_stays_a_question() -> None:
 
     assert isinstance(response, ActionResponse)
     assert response.action.value == "find_doctor"
+
+
+class ScriptedClassifier:
+    """Returns a prepared intent per message, like a model would."""
+
+    def __init__(self, replies: dict[str, IntentResult]) -> None:
+        self._replies = replies
+
+    def classify(self, message, history):
+        return self._replies.get(
+            message, IntentResult(intent=Intent.UNKNOWN, language=Language.ENGLISH)
+        )
+
+
+def scripted_workflow(replies: dict[str, IntentResult], state: ConversationState):
+    store = InMemorySessionStore()
+    store.save_state("session_script", state)
+    workflow = ChatWorkflow(
+        classifier=ScriptedClassifier(replies),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+    return workflow, store
+
+
+BOOK = IntentResult(intent=Intent.BOOK_APPOINTMENT, language=Language.ENGLISH)
+
+
+def test_single_doctor_question_names_the_branch_and_yes_books_them() -> None:
+    workflow, _ = scripted_workflow(
+        {"yes please": BOOK, "yes": BOOK},
+        ConversationState(
+            booking=BookingDraft(
+                branch_id="branch_cairo", specialty_id="specialty_orthopedics"
+            ),
+            booking_offered=True,
+        ),
+    )
+
+    question = chat(workflow, "session_script", "yes please")
+    assert question.missing_fields == ["doctor"]
+    assert "Cairo Branch" in question.question
+    assert "Dr. Hany Salem" in question.question
+    assert "Shall I book" in question.question
+
+    booking = chat(workflow, "session_script", "yes")
+    assert booking.status is ActionStatus.READY
+    assert booking.data.doctor.id == "doctor_hany_salem"
+    assert booking.data.branch.id == "branch_cairo"
+
+
+def test_several_doctors_question_names_branch_and_specialty() -> None:
+    workflow, _ = scripted_workflow(
+        {"yes": BOOK},
+        ConversationState(
+            booking=BookingDraft(
+                branch_id="branch_alexandria",
+                specialty_id="specialty_general_medicine",
+            ),
+            booking_offered=True,
+        ),
+    )
+
+    question = chat(workflow, "session_script", "yes")
+
+    assert question.question.startswith(
+        "Which General Medicine doctor at Alexandria Branch would you prefer"
+    )
+    assert len(question.options) == 2
+
+
+@pytest.mark.parametrize("reply", ["no", "I told you no", "no thanks"])
+def test_no_to_a_doctor_question_cancels_the_booking(reply) -> None:
+    workflow, store = scripted_workflow(
+        {reply: BOOK},  # the model may still call it a booking
+        ConversationState(
+            booking=BookingDraft(
+                branch_id="branch_cairo",
+                specialty_id="specialty_orthopedics",
+                doctor_id="doctor_hany_salem",
+            ),
+            pending_action=ActionName.BOOK_APPOINTMENT,
+        ),
+    )
+
+    response = chat(workflow, "session_script", reply)
+
+    assert isinstance(response, MessageResponse)
+    assert "haven't booked anything" in response.answer
+    assert "Alexandria Branch" in response.answer  # also offers orthopedics
+    after = store.get_state("session_script")
+    assert after.pending_action is None
+    assert after.booking.doctor_id is None
+    assert after.booking.branch_id == "branch_cairo"
+
+
+def test_arabic_no_to_a_booking_offer_is_acknowledged() -> None:
+    workflow, _ = scripted_workflow(
+        {},
+        ConversationState(
+            booking=BookingDraft(specialty_id="specialty_pediatrics"),
+            booking_offered=True,
+        ),
+    )
+
+    response = chat(workflow, "session_script", "لا شكرا")
+
+    assert isinstance(response, MessageResponse)
+    assert "لم أحجز" in response.answer
+
+
+def test_no_with_a_branch_continues_the_booking_there() -> None:
+    workflow, _ = scripted_workflow(
+        {
+            "No, Alexandria": IntentResult(
+                intent=Intent.BOOK_APPOINTMENT,
+                language=Language.ENGLISH,
+                branch_name="Alexandria",
+            )
+        },
+        ConversationState(
+            booking=BookingDraft(
+                branch_id="branch_cairo",
+                specialty_id="specialty_orthopedics",
+                doctor_id="doctor_hany_salem",
+            ),
+            pending_action=ActionName.BOOK_APPOINTMENT,
+        ),
+    )
+
+    response = chat(workflow, "session_script", "No, Alexandria")
+
+    assert isinstance(response, ActionResponse)
+    assert response.status is ActionStatus.READY
+    assert response.data.branch.id == "branch_alexandria"
+
+
+@pytest.mark.parametrize(
+    "message, declining",
+    [
+        ("no", True),
+        ("Nope", True),
+        ("لا", True),
+        ("مش عايز", True),
+        ("مش فاهم", False),
+        ("yes", False),
+        ("no, I have no fever but my head really hurts a lot", False),
+    ],
+)
+def test_is_declining(message, declining) -> None:
+    from medical_chatbot.workflow.graph import is_declining
+
+    assert is_declining(message) is declining
