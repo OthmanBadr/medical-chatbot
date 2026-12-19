@@ -27,6 +27,7 @@ from medical_chatbot.knowledge import MedicalRetriever
 from medical_chatbot.llm import IntentClassifier, MedicalResponder
 from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
 from medical_chatbot.services import (
+    EntityNotFoundError,
     HospitalDirectory,
     HospitalEntityResolver,
     ResolutionStatus,
@@ -169,7 +170,43 @@ class ChatWorkflow:
             )
         else:
             response = self._no_context_response(state["intent_result"].language)
+        response = self._with_booking_suggestion(response)
         return {"response": self._apply_urgent_triage(response, state["triage"])}
+
+    def _with_booking_suggestion(self, response: MedicalResponse) -> MedicalResponse:
+        """End every non-emergency medical answer with a booking offer."""
+        specialty = None
+        if response.suggested_specialty_id is not None:
+            try:
+                specialty = self._directory.get_specialty(
+                    response.suggested_specialty_id
+                )
+            except EntityNotFoundError:
+                specialty = None
+
+        if specialty is None:
+            suggestion = self._text(
+                response.language,
+                en="Would you like me to book an appointment with one of our doctors?",
+                ar="هل تودّ أن أحجز لك موعدًا مع أحد أطبائنا؟",
+            )
+        else:
+            suggestion = self._text(
+                response.language,
+                en=(
+                    "Would you like me to book an appointment with one of our "
+                    f"{specialty.name.en} doctors?"
+                ),
+                ar=f"هل تودّ أن أحجز لك موعدًا مع أحد أطباء {specialty.name.ar} لدينا؟",
+            )
+
+        return response.model_copy(
+            update={
+                "answer": f"{response.answer} {suggestion}",
+                # Drop an id the model invented so clients never receive it.
+                "suggested_specialty_id": specialty.id if specialty else None,
+            }
+        )
 
     def _apply_urgent_triage(
         self,

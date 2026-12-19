@@ -19,7 +19,11 @@ class IntentClassifier(Protocol):
 
 @runtime_checkable
 class MedicalResponder(Protocol):
-    """Generate a grounded medical response from retrieved passages."""
+    """Generate a grounded medical response from retrieved passages.
+
+    Implementations must not add a booking offer to the answer: the workflow
+    appends one deterministically so it is never missing or duplicated.
+    """
 
     def generate(
         self,

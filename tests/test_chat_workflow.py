@@ -271,3 +271,93 @@ def test_urgent_triage_raises_routine_medical_answer() -> None:
     assert response.urgency is Urgency.URGENT
     assert response.answer.startswith("Some of the symptoms")
     assert response.sources == ["test_chest_en", "chest_pain"]
+
+
+class FixedResponder:
+    def __init__(self, specialty_id: str | None) -> None:
+        self._specialty_id = specialty_id
+
+    def generate(self, message, history, context) -> MedicalResponse:
+        del message, history
+        return MedicalResponse(
+            language=Language.ENGLISH,
+            answer="Rest and drink fluids.",
+            urgency=Urgency.ROUTINE,
+            suggested_specialty_id=self._specialty_id,
+            sources=[passage.id for passage in context],
+        )
+
+
+def build_workflow_with_responder(responder) -> ChatWorkflow:
+    passage = RetrievedPassage(
+        id="test_headache_en",
+        language=Language.ENGLISH,
+        topic="headache",
+        content="Test-only placeholder context.",
+        keywords=["headache"],
+    )
+    return ChatWorkflow(
+        classifier=MockIntentClassifier(),
+        medical_retriever=MockMedicalRetriever([passage]),
+        medical_responder=responder,
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+    )
+
+
+def test_medical_answer_ends_with_specialty_booking_suggestion() -> None:
+    workflow = build_workflow_with_responder(FixedResponder("specialty_neurology"))
+
+    response = workflow.invoke(
+        ChatRequest(session_id="session_suggest", message="I have a headache")
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.answer == (
+        "Rest and drink fluids. Would you like me to book an appointment "
+        "with one of our Neurology doctors?"
+    )
+    assert response.suggested_specialty_id == "specialty_neurology"
+
+
+def test_unknown_suggested_specialty_falls_back_to_generic_suggestion() -> None:
+    workflow = build_workflow_with_responder(FixedResponder("specialty_invented"))
+
+    response = workflow.invoke(
+        ChatRequest(session_id="session_invented", message="I have a headache")
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.answer.endswith("with one of our doctors?")
+    assert response.suggested_specialty_id is None
+
+
+def test_arabic_answer_gets_arabic_booking_suggestion() -> None:
+    passage = RetrievedPassage(
+        id="test_headache_ar",
+        language=Language.ARABIC,
+        topic="صداع",
+        content="نص تجريبي.",
+        keywords=["صداع"],
+    )
+    workflow, _ = build_workflow(passages=[passage])
+
+    response = workflow.invoke(
+        ChatRequest(session_id="session_suggest_ar", message="عندي صداع")
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert response.answer.endswith("أحد أطباء الطب العام لدينا؟")
+
+
+def test_no_context_answer_still_suggests_booking() -> None:
+    workflow, _ = build_workflow()
+
+    response = workflow.invoke(
+        ChatRequest(session_id="session_no_context_booking", message="I feel odd")
+    )
+
+    assert isinstance(response, MedicalResponse)
+    assert "book an appointment" in response.answer
