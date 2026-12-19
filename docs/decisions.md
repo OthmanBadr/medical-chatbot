@@ -65,17 +65,32 @@ because 4-bit loading mainly targets NVIDIA GPUs, loads the model in every
 worker, and needs an extra library for constrained JSON. The Protocols
 allow adding a `transformers` adapter later.
 
-## 4. Structured output: constrained by the server, validated by Pydantic
+## 4. Structured output where we need fields, plain text where we need prose
 
-**Decision:** the server constrains model output to the JSON schema of the
-Pydantic contract (`IntentResult`, `ModelTriageResult`). The adapter then
-validates the result with Pydantic before the workflow sees it. Every field
-in the schema sent to the model is **required but nullable**.
+**Decision:** the intent and triage calls use structured output. The server
+constrains the reply to the JSON schema of the Pydantic contract
+(`IntentResult`, `ModelTriageResult`), and the adapter validates it with
+Pydantic before the workflow sees it. Every field in the schema sent to the
+model is **required but nullable**.
+
+The medical answer is **plain text**. Its structured fields are filled by
+code: language from the message, specialty and sources from the retrieved
+passages, urgency from safety triage. The API response is still the same
+structured `MedicalResponse`; only the model's part is free text.
 
 **Evidence:** with optional fields, the model returned valid JSON that
 silently dropped `"specialty_name": "cardiologists"` and
 `"doctor_name": "سارة"`. With all fields required (but allowed to be null),
 both were extracted. Valid JSON is not the same as correct JSON.
+
+**Evidence for plain-text answers:** the first live run asked for the answer
+as JSON (`answer`, `urgency`, `suggested_specialty_id`). The Arabic answer to a
+child-fever question then took 164 s, ran past the token limit and was cut
+off. The workflow fell back to the approved passage text. Asked again without
+the token limit, the same answer as JSON took 511 tokens and 78 s. As plain
+text, the full turn took 62 s and finished. A second benefit: the model can
+no longer return a specialty or source outside the retrieved passages,
+because it does not return them at all.
 
 The model never produces hospital IDs. It copies names, and the
 deterministic `HospitalEntityResolver` maps them to verified IDs.
@@ -91,6 +106,33 @@ deterministic `HospitalEntityResolver` maps them to verified IDs.
 - Dense search alone can miss exact medical terms.
 - RRF needs no score calibration between the two.
 - If the embedding server fails, search falls back to BM25.
+
+**Similarity cutoff: 0.35.** Dense search returns nothing below a minimum
+cosine similarity, so an unrelated question gets "no guidance" instead of a
+weak match. The default of 0.5 was too strict for this model. In a probe of 9
+questions, a correct Egyptian Arabic match (child fever) scored 0.39, while
+unrelated questions scored at most 0.31. The cutoff sits in that gap
+(`MIN_SIMILARITY`, see `config.py`). It is calibrated for
+`qwen3-embedding:0.6b` and must be re-measured if the embedding model changes.
+
+Queries carry Qwen3-Embedding's task instruction; passages do not. In the
+probe the instruction raised the scores of correct matches, though the number
+ranked first stayed the same.
+
+**Weakness: dialect and slang.** The embedding model ranked the right passage
+first for only 5 of the 9 probe questions. Every miss was dialect or slang:
+
+| Message | Meaning | Top match |
+|---|---|---|
+| بطني بتوجعني | my stomach hurts | sprain |
+| مش بعرف أدخل الحمام | I can't go to the toilet (constipation) | urinary infection |
+| I'm burning up | I have a fever | heartburn |
+
+BM25 partly makes up for this when the passage keywords contain the user's
+words, which is one reason for the hybrid design. Options to improve it: add
+dialect words to passage keywords (cheap, done for some passages), use a
+larger embedding model (`qwen3-embedding:4b` or `8b` on the GPU), or rewrite
+dialect into standard Arabic before search (one more model call).
 
 **Rejected:** FAISS. The knowledge base has 52 passages, and a linear scan
 is instant at that size. FAISS can replace the scan behind
@@ -128,7 +170,9 @@ turn already makes three (triage, intent, answer).
 Embeddings (`qwen3-embedding:0.6b`): about 49 s to embed all 52 passages
 (cached on disk after the first run) and about 2 s per query.
 
-**Consequence:** a medical turn takes about 25–30 s on this laptop. That is
+**Consequence:** a medical turn was estimated at 25–30 s on this laptop. In the
+live end-to-end run, booking turns took 13–31 s and medical turns 51–70 s
+(three model calls plus a query embedding). That is
 acceptable for development, not for a demo. The demo runs on a Colab GPU
 with vLLM; local CPU with Ollama remains the documented fallback.
 
@@ -138,6 +182,10 @@ with vLLM; local CPU with Ollama remains the documented fallback.
   and are not clinically reviewed.
 - Safety rules are not clinically validated, and their reference URL could
   not be verified from the development network.
+- Dense retrieval is weak on Egyptian Arabic and English slang (section 5).
+- The 4B model can mix up the patient's gender in Arabic, calling "ابني" (my
+  son) "ابنتك" (your daughter), even though the prompt says to use the
+  patient's own words.
 - The 4B model can misread dialect and once phrased an answer close to a
   diagnosis ("match migraine"). The prompt forbids diagnosis, but a small
   model does not always follow that.
