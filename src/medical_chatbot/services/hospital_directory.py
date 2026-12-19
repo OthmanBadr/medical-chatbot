@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Protocol, TypeVar
 
@@ -15,6 +16,17 @@ from medical_chatbot.domain import (
     Specialty,
 )
 from medical_chatbot.domain.models import DomainModel
+
+
+CLOSE_NAME_RATIO = 0.8
+"""How alike two name words must be to count as the same name (1.0 = equal)."""
+
+# Letters Arabic writers (and speech-to-text) use interchangeably.
+_ARABIC_FOLDS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي"})
+
+
+def _fold_arabic(text: str) -> str:
+    return text.translate(_ARABIC_FOLDS)
 
 
 class _HasLocalizedName(Protocol):
@@ -142,7 +154,30 @@ class HospitalDirectory:
             if normalized_query in self._normalize(doctor.name.en, remove_titles=True)
             or normalized_query in self._normalize(doctor.name.ar, remove_titles=True)
         ]
+        if not matches:
+            # A name a letter off ("سرة" for "سارة"), as speech-to-text and
+            # hurried typing produce. Only when nothing matches exactly.
+            matches = [
+                doctor
+                for doctor in self._doctors.values()
+                if self._close_name(normalized_query, doctor.name.en)
+                or self._close_name(normalized_query, doctor.name.ar)
+            ]
         return sorted(matches, key=lambda doctor: doctor.name.en)
+
+    @classmethod
+    def _close_name(cls, query: str, name: str) -> bool:
+        """Every word of the query is nearly a word of the name."""
+        name_words = _fold_arabic(cls._normalize(name, remove_titles=True)).split()
+        query_words = _fold_arabic(query).split()
+        return bool(query_words) and all(
+            len(word) >= 3
+            and any(
+                SequenceMatcher(None, word, name_word).ratio() >= CLOSE_NAME_RATIO
+                for name_word in name_words
+            )
+            for word in query_words
+        )
 
     def get_booking_details(
         self,
@@ -206,7 +241,7 @@ class HospitalDirectory:
         normalized = re.sub(r"[^\w\s]", " ", normalized)
         tokens = normalized.split()
         if remove_titles:
-            titles = {"dr", "doctor", "د", "دكتور", "دكتورة"}
+            titles = {"dr", "doctor", "د", "دكتور", "دكتورة", "دكتوره"}
             tokens = [token for token in tokens if token not in titles]
         return " ".join(tokens)
 

@@ -96,3 +96,24 @@ def test_unknown_filters_raise_clear_error(directory: HospitalDirectory) -> None
     with pytest.raises(EntityNotFoundError, match="unknown branch"):
         directory.list_doctors(branch_id="branch_unknown")
 
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("سرة", ["doctor_sarah_hassan"]),  # speech-to-text dropped a letter
+        ("دكتوره ساره", ["doctor_sarah_hassan"]),  # ه for ة
+        ("Dr. Sara Hasan", ["doctor_sarah_hassan"]),
+    ],
+)
+def test_doctor_names_a_letter_off_still_match(query, expected) -> None:
+    directory = HospitalDirectory.from_json(DATASET_PATH)
+
+    assert [doctor.id for doctor in directory.find_doctors(query)] == expected
+
+
+def test_unrelated_names_do_not_match_loosely() -> None:
+    directory = HospitalDirectory.from_json(DATASET_PATH)
+
+    assert directory.find_doctors("Dr. Mohsen") == []
+    assert directory.find_doctors("Zu") == []
