@@ -1,0 +1,342 @@
+{
+  "entries": [
+    {
+      "id": "tension_headache",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Headache", "ar": "الصداع" },
+      "keywords": {
+        "en": ["headache", "head pain", "head hurts", "tension headache", "pressure in my head"],
+        "ar": ["صداع", "ألم في الرأس", "وجع في الراس", "صداع توتري", "ثقل في الرأس"]
+      },
+      "content": {
+        "en": "Most headaches are tension-type headaches, often linked to stress, poor sleep, long screen time, skipped meals, or dehydration. Rest in a quiet room, drink enough water, and eat regular meals. An over-the-counter pain reliever such as paracetamol, used as directed on the label, can help. See a doctor if headaches become frequent, keep getting worse, wake you from sleep, or follow a head injury. Seek emergency care for a sudden, very severe headache, or a headache with fever and a stiff neck, confusion, weakness, or trouble speaking.",
+        "ar": "معظم حالات الصداع من النوع التوتري، وترتبط غالبًا بالضغط النفسي أو قلة النوم أو طول استخدام الشاشات أو تخطي الوجبات أو الجفاف. استرح في مكان هادئ، واشرب كمية كافية من الماء، وتناول وجباتك بانتظام. يمكن أن يساعد مسكن ألم متاح دون وصفة مثل الباراسيتامول عند استخدامه وفق التعليمات. راجع الطبيب إذا تكرر الصداع أو ازداد سوءًا أو أيقظك من النوم أو جاء بعد إصابة في الرأس. اطلب الرعاية الطارئة عند صداع مفاجئ وشديد جدًا، أو صداع مع حمى وتيبس في الرقبة أو تشوش أو ضعف أو صعوبة في الكلام."
+      }
+    },
+    {
+      "id": "migraine",
+      "recommended_specialty_id": "specialty_neurology",
+      "topic": { "en": "Migraine", "ar": "الصداع النصفي" },
+      "keywords": {
+        "en": ["migraine", "throbbing headache", "one side of my head", "aura", "sensitive to light", "flashing lights"],
+        "ar": ["صداع نصفي", "شقيقة", "صداع في جهة واحدة", "حساسية من الضوء", "زغللة", "صداع نابض"]
+      },
+      "content": {
+        "en": "Migraine causes throbbing pain, often on one side of the head, that can last from hours to days, sometimes with nausea, vomiting, or sensitivity to light and sound. Some people see flashing lights or zigzag lines before the pain starts (aura). Resting in a dark, quiet room and taking a pain reliever early in the attack can help. Keeping a diary of triggers such as lack of sleep, certain foods, or stress is useful. A neurologist can confirm the diagnosis and offer preventive treatment if migraines are frequent.",
+        "ar": "يسبب الصداع النصفي ألمًا نابضًا غالبًا في جهة واحدة من الرأس، وقد يستمر من ساعات إلى أيام، وأحيانًا يصاحبه غثيان أو قيء أو حساسية من الضوء والصوت. يرى بعض الأشخاص ومضات أو خطوطًا متعرجة قبل بدء الألم (الأورة). يساعد الاستلقاء في غرفة مظلمة وهادئة وتناول مسكن في بداية النوبة. من المفيد تدوين المحفزات مثل قلة النوم أو بعض الأطعمة أو التوتر. يستطيع طبيب الأعصاب تأكيد التشخيص ووصف علاج وقائي إذا تكررت النوبات."
+      }
+    },
+    {
+      "id": "fever_adult",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Fever in adults", "ar": "الحمى عند البالغين" },
+      "keywords": {
+        "en": ["fever", "high temperature", "temperature", "chills", "feverish", "shivering"],
+        "ar": ["حمى", "حرارة", "سخونة", "سخونية", "ارتفاع في درجة الحرارة", "قشعريرة", "رعشة"]
+      },
+      "content": {
+        "en": "Fever is usually the body's response to an infection such as a cold or flu. Rest, drink plenty of fluids, and wear light clothing. Paracetamol or ibuprofen, used as directed, can lower the temperature and ease discomfort. See a doctor if the fever reaches 39.4°C (103°F) or higher, lasts more than three days, or comes with a rash, severe headache, painful urination, or breathing difficulty. Seek emergency care if fever comes with a stiff neck, confusion, or a seizure.",
+        "ar": "الحمى عادةً استجابة الجسم لعدوى مثل نزلة البرد أو الإنفلونزا. استرح، واشرب الكثير من السوائل، وارتدِ ملابس خفيفة. يمكن للباراسيتامول أو الإيبوبروفين، عند استخدامهما وفق التعليمات، خفض الحرارة وتخفيف الانزعاج. راجع الطبيب إذا بلغت الحرارة 39.4 درجة مئوية أو أكثر، أو استمرت أكثر من ثلاثة أيام، أو صاحبها طفح جلدي أو صداع شديد أو ألم عند التبول أو صعوبة في التنفس. اطلب الرعاية الطارئة إذا صاحب الحمى تيبس في الرقبة أو تشوش أو تشنجات."
+      }
+    },
+    {
+      "id": "fever_child",
+      "recommended_specialty_id": "specialty_pediatrics",
+      "topic": { "en": "Fever in children", "ar": "الحمى عند الأطفال" },
+      "keywords": {
+        "en": ["child fever", "baby fever", "my son has a fever", "my daughter has a fever", "toddler", "infant", "kid"],
+        "ar": ["حرارة الطفل", "سخونة عند الطفل", "ابني عنده سخونية", "طفلي عنده حرارة", "ابني", "بنتي", "طفلي", "رضيع", "ابنتي"]
+      },
+      "content": {
+        "en": "In children, fever is common and usually caused by a viral infection. Keep the child comfortable, offer fluids often, and use a children's dose of paracetamol or ibuprofen based on the child's weight. Do not give aspirin to children. Call a doctor promptly for any fever in a baby younger than 3 months, a fever above 40°C (104°F), a fever lasting more than two to three days, or a child who is unusually drowsy, refuses to drink, or has fewer wet diapers. Seek emergency care for a seizure, difficulty breathing, or a rash that does not fade when pressed.",
+        "ar": "الحمى شائعة عند الأطفال وغالبًا ما تسببها عدوى فيروسية. اجعل الطفل مرتاحًا، وقدّم له السوائل كثيرًا، واستخدم جرعة الأطفال من الباراسيتامول أو الإيبوبروفين حسب وزن الطفل. لا تعطِ الأسبرين للأطفال. اتصل بالطبيب فورًا عند أي حمى لدى رضيع عمره أقل من 3 أشهر، أو حرارة أعلى من 40 درجة مئوية، أو حمى تستمر أكثر من يومين إلى ثلاثة، أو إذا كان الطفل نعسانًا على غير العادة أو يرفض الشرب أو قلّ تبلل الحفاضات. اطلب الرعاية الطارئة عند حدوث تشنجات أو صعوبة في التنفس أو طفح جلدي لا يختفي عند الضغط عليه."
+      }
+    },
+    {
+      "id": "common_cold",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Common cold", "ar": "نزلة البرد" },
+      "keywords": {
+        "en": ["cold", "common cold", "runny nose", "stuffy nose", "blocked nose", "sneezing", "congestion"],
+        "ar": ["برد", "زكام", "رشح", "سيلان الأنف", "انسداد الأنف", "عطس", "نزلة برد"]
+      },
+      "content": {
+        "en": "The common cold is a viral infection of the nose and throat that causes a runny or stuffy nose, sneezing, a sore throat, and a mild cough. It usually improves within 7 to 10 days. Antibiotics do not help colds. Rest, warm drinks, saline nasal drops, and honey for cough (not for babies under one year) can ease symptoms. See a doctor if symptoms last more than 10 days, you have a high fever, or you develop ear pain, sinus pain, or wheezing.",
+        "ar": "نزلة البرد عدوى فيروسية في الأنف والحلق تسبب سيلان الأنف أو انسداده والعطس والتهاب الحلق وسعالًا خفيفًا. تتحسن عادةً خلال 7 إلى 10 أيام. المضادات الحيوية لا تفيد في نزلات البرد. يخفف الأعراض الراحة والمشروبات الدافئة وقطرات الأنف الملحية والعسل للسعال (لا يُعطى للرضع دون عمر السنة). راجع الطبيب إذا استمرت الأعراض أكثر من 10 أيام، أو كانت لديك حمى مرتفعة، أو ظهر ألم في الأذن أو الجيوب الأنفية أو صفير في الصدر."
+      }
+    },
+    {
+      "id": "influenza",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Influenza (flu)", "ar": "الإنفلونزا" },
+      "keywords": {
+        "en": ["flu", "influenza", "body aches", "muscle aches", "fatigue", "aching all over"],
+        "ar": ["انفلونزا", "إنفلونزا", "دور برد", "تكسير في الجسم", "آلام في الجسم", "إرهاق"]
+      },
+      "content": {
+        "en": "Flu starts suddenly with fever, body aches, tiredness, headache, dry cough, and sore throat. Most people recover in one to two weeks with rest and fluids. Antiviral medicine prescribed early, ideally within 48 hours, can shorten the illness, especially for older adults, pregnant women, young children, and people with chronic conditions. A yearly flu vaccine is the best protection. See a doctor if symptoms are severe, improve and then return worse, or you are in a high-risk group.",
+        "ar": "تبدأ الإنفلونزا فجأة بحمى وآلام في الجسم وتعب وصداع وسعال جاف والتهاب في الحلق. يتعافى معظم الناس خلال أسبوع إلى أسبوعين مع الراحة والسوائل. يمكن لمضادات الفيروسات الموصوفة مبكرًا، ويفضّل خلال 48 ساعة، أن تقصّر مدة المرض، خاصة لكبار السن والحوامل والأطفال الصغار وأصحاب الأمراض المزمنة. لقاح الإنفلونزا السنوي هو أفضل وقاية. راجع الطبيب إذا كانت الأعراض شديدة، أو تحسنت ثم عادت أسوأ، أو كنت من الفئات الأكثر عرضة للمضاعفات."
+      }
+    },
+    {
+      "id": "sore_throat",
+      "recommended_specialty_id": "specialty_ent",
+      "topic": { "en": "Sore throat", "ar": "التهاب الحلق" },
+      "keywords": {
+        "en": ["sore throat", "throat pain", "tonsils", "tonsillitis", "painful swallowing", "strep throat"],
+        "ar": ["التهاب الحلق", "ألم في الحلق", "احتقان الزور", "اللوز", "التهاب اللوزتين", "ألم عند البلع", "زوري"]
+      },
+      "content": {
+        "en": "Most sore throats are caused by viruses and improve within a week. Gargling with warm salt water, drinking warm fluids, and sucking throat lozenges can help, along with a pain reliever if needed. A doctor should check a sore throat that lasts more than a week, or comes with high fever, white patches on the tonsils, swollen neck glands, or a rash, because a bacterial infection such as strep throat may need antibiotics. Being unable to swallow saliva or having difficulty breathing needs urgent care.",
+        "ar": "معظم حالات التهاب الحلق سببها فيروسات وتتحسن خلال أسبوع. تساعد الغرغرة بالماء الدافئ والملح وشرب السوائل الدافئة وأقراص الاستحلاب، مع مسكن للألم عند الحاجة. يجب أن يفحص الطبيب التهاب الحلق الذي يستمر أكثر من أسبوع أو يصاحبه حمى مرتفعة أو بقع بيضاء على اللوزتين أو تضخم غدد الرقبة أو طفح جلدي، لأن العدوى البكتيرية مثل التهاب الحلق العقدي قد تحتاج إلى مضاد حيوي. عدم القدرة على بلع اللعاب أو صعوبة التنفس يحتاجان إلى رعاية عاجلة."
+      }
+    },
+    {
+      "id": "cough",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Cough", "ar": "السعال" },
+      "keywords": {
+        "en": ["cough", "coughing", "dry cough", "chesty cough", "phlegm", "mucus", "wheezing"],
+        "ar": ["كحة", "سعال", "بلغم", "كحة ناشفة", "صفير في الصدر", "سعال جاف"]
+      },
+      "content": {
+        "en": "A cough helps clear the airways and is most often caused by a cold. Drink fluids, take honey in warm water (not for babies under one year), and avoid smoke. A cough lasting more than three weeks should be checked by a doctor. Also see a doctor if you cough up yellow or green mucus with fever, wheeze, or are losing weight. Coughing up blood, or a cough with difficulty breathing, needs urgent medical attention.",
+        "ar": "يساعد السعال على تنظيف المجاري التنفسية، وأكثر أسبابه شيوعًا نزلة البرد. اشرب السوائل، وتناول العسل مع الماء الدافئ (لا يُعطى للرضع دون عمر السنة)، وتجنب الدخان. يجب أن يفحص الطبيب السعال الذي يستمر أكثر من ثلاثة أسابيع. راجع الطبيب أيضًا إذا كان البلغم أصفر أو أخضر مع حمى، أو ظهر صفير في الصدر، أو كنت تفقد الوزن. السعال المصحوب بدم أو بصعوبة في التنفس يحتاج إلى عناية طبية عاجلة."
+      }
+    },
+    {
+      "id": "sinusitis",
+      "recommended_specialty_id": "specialty_ent",
+      "topic": { "en": "Sinusitis", "ar": "التهاب الجيوب الأنفية" },
+      "keywords": {
+        "en": ["sinusitis", "sinus", "sinus pain", "facial pain", "pressure in my face", "nasal discharge"],
+        "ar": ["جيوب أنفية", "التهاب الجيوب الأنفية", "ألم في الوجه", "ضغط حول العين", "إفرازات الأنف", "الجيوب"]
+      },
+      "content": {
+        "en": "Sinusitis causes pressure or pain around the eyes, cheeks, and forehead, a blocked nose, and thick nasal discharge. Most cases follow a cold and clear within 10 days. Saline nasal rinses, steam inhalation, and pain relievers can help. See an ENT doctor if symptoms last more than 10 days, are severe, keep coming back, or get worse after first improving. Swelling or redness around the eye, or changes in vision, need urgent care.",
+        "ar": "يسبب التهاب الجيوب الأنفية ضغطًا أو ألمًا حول العينين والوجنتين والجبهة، وانسدادًا في الأنف، وإفرازات أنفية كثيفة. تأتي معظم الحالات بعد نزلة برد وتزول خلال 10 أيام. يساعد غسل الأنف بالمحلول الملحي واستنشاق البخار ومسكنات الألم. راجع طبيب الأنف والأذن والحنجرة إذا استمرت الأعراض أكثر من 10 أيام أو كانت شديدة أو تكررت أو ساءت بعد تحسن أولي. التورم أو الاحمرار حول العين أو تغيّر الرؤية يحتاج إلى رعاية عاجلة."
+      }
+    },
+    {
+      "id": "ear_infection",
+      "recommended_specialty_id": "specialty_ent",
+      "topic": { "en": "Ear pain and ear infection", "ar": "ألم والتهاب الأذن" },
+      "keywords": {
+        "en": ["ear pain", "earache", "ear infection", "ear discharge", "blocked ear", "hearing loss"],
+        "ar": ["ألم في الأذن", "وجع الودن", "التهاب الأذن", "إفرازات من الأذن", "انسداد الأذن", "ضعف السمع"]
+      },
+      "content": {
+        "en": "Ear infections cause ear pain, a feeling of fullness, reduced hearing, and sometimes fever. They are common in children and often follow a cold. Pain relievers and a warm compress can ease the pain. Do not put objects or oils in the ear. See a doctor if the pain is severe or lasts more than two days, if there is discharge from the ear, or if a child under two years old is affected.",
+        "ar": "يسبب التهاب الأذن ألمًا وشعورًا بالامتلاء وضعفًا في السمع وأحيانًا حمى. وهو شائع عند الأطفال وغالبًا ما يأتي بعد نزلة برد. تخفف المسكنات والكمادات الدافئة الألم. لا تضع أي أدوات أو زيوت داخل الأذن. راجع الطبيب إذا كان الألم شديدًا أو استمر أكثر من يومين، أو ظهرت إفرازات من الأذن، أو كان المصاب طفلًا دون عمر السنتين."
+      }
+    },
+    {
+      "id": "allergic_rhinitis",
+      "recommended_specialty_id": "specialty_ent",
+      "topic": { "en": "Nasal allergy (hay fever)", "ar": "حساسية الأنف" },
+      "keywords": {
+        "en": ["allergy", "hay fever", "allergic rhinitis", "itchy nose", "watery eyes", "dust allergy"],
+        "ar": ["حساسية", "حساسية الأنف", "حساسية الغبار", "حكة في الأنف", "دموع العين", "عطس متكرر"]
+      },
+      "content": {
+        "en": "Allergic rhinitis, also called hay fever, causes sneezing, an itchy and runny nose, and watery eyes after exposure to dust, pollen, or pets. Reducing exposure, rinsing the nose with saline, and over-the-counter antihistamines can help. An ENT doctor can identify triggers and offer nasal sprays or other treatment if symptoms affect your sleep or daily life.",
+        "ar": "تسبب حساسية الأنف العطس وحكة الأنف وسيلانه ودموع العين بعد التعرض للغبار أو حبوب اللقاح أو الحيوانات الأليفة. يساعد تقليل التعرض للمسببات وغسل الأنف بالمحلول الملحي ومضادات الهيستامين المتاحة دون وصفة. يستطيع طبيب الأنف والأذن والحنجرة تحديد المسببات ووصف بخاخات أنفية أو علاجات أخرى إذا أثرت الأعراض على نومك أو حياتك اليومية."
+      }
+    },
+    {
+      "id": "back_pain",
+      "recommended_specialty_id": "specialty_orthopedics",
+      "topic": { "en": "Lower back pain", "ar": "ألم أسفل الظهر" },
+      "keywords": {
+        "en": ["back pain", "lower back pain", "backache", "sciatica", "slipped disc", "spine"],
+        "ar": ["ألم الظهر", "وجع في ضهري", "ألم أسفل الظهر", "عرق النسا", "انزلاق غضروفي", "العمود الفقري", "ظهري"]
+      },
+      "content": {
+        "en": "Most lower back pain comes from muscle strain or poor posture and improves within a few weeks. Stay gently active rather than resting in bed, use heat or cold packs, and take a pain reliever if needed. See an orthopedic doctor if the pain lasts more than four weeks, spreads down the leg, or comes with numbness or weakness. Seek urgent care for back pain with loss of bladder or bowel control, numbness around the groin, fever, or after a fall or injury.",
+        "ar": "ينتج معظم ألم أسفل الظهر عن شد عضلي أو وضعية جلوس خاطئة، ويتحسن خلال بضعة أسابيع. حافظ على نشاط خفيف بدلًا من ملازمة السرير، واستخدم الكمادات الدافئة أو الباردة، وتناول مسكنًا عند الحاجة. راجع طبيب العظام إذا استمر الألم أكثر من أربعة أسابيع، أو امتد إلى الساق، أو صاحبه تنميل أو ضعف. اطلب الرعاية العاجلة لألم الظهر المصحوب بفقدان التحكم في البول أو البراز، أو تنميل حول منطقة العانة، أو حمى، أو بعد سقوط أو إصابة."
+      }
+    },
+    {
+      "id": "knee_pain",
+      "recommended_specialty_id": "specialty_orthopedics",
+      "topic": { "en": "Knee and joint pain", "ar": "ألم الركبة والمفاصل" },
+      "keywords": {
+        "en": ["knee pain", "swollen knee", "knee injury", "joint pain", "arthritis", "osteoarthritis"],
+        "ar": ["ألم الركبة", "وجع في ركبتي", "تورم الركبة", "خشونة الركبة", "ألم المفاصل", "التهاب المفاصل"]
+      },
+      "content": {
+        "en": "Knee pain can follow an injury, overuse, or wear of the joint (osteoarthritis). Rest, ice for 15 to 20 minutes a few times a day, raising the leg, and a pain reliever can help. See an orthopedic doctor if the knee is swollen, locks or gives way, you cannot bear weight on it, or the pain lasts more than a few weeks. A hot, red, very swollen knee with fever needs urgent evaluation.",
+        "ar": "قد ينتج ألم الركبة عن إصابة أو إجهاد متكرر أو تآكل المفصل (خشونة الركبة). تساعد الراحة ووضع الثلج لمدة 15 إلى 20 دقيقة عدة مرات يوميًا ورفع الساق وتناول مسكن. راجع طبيب العظام إذا كانت الركبة متورمة، أو تتعلق أو تخونك أثناء الحركة، أو لا تستطيع الوقوف عليها، أو استمر الألم أكثر من بضعة أسابيع. الركبة الساخنة والمحمرة والمتورمة بشدة مع حمى تحتاج إلى تقييم عاجل."
+      }
+    },
+    {
+      "id": "sprain",
+      "recommended_specialty_id": "specialty_orthopedics",
+      "topic": { "en": "Sprains", "ar": "الالتواء" },
+      "keywords": {
+        "en": ["sprain", "twisted ankle", "ankle sprain", "wrist sprain", "swelling", "bruising"],
+        "ar": ["التواء", "التواء الكاحل", "ملخ", "التواء الرسغ", "كدمة", "تورم"]
+      },
+      "content": {
+        "en": "A sprain is a stretched or torn ligament, often in the ankle or wrist, that causes pain, swelling, and bruising. For the first two days, rest the joint, apply ice, wrap it with an elastic bandage, and keep it raised. See a doctor if you cannot put weight on the limb, the joint looks deformed, there is numbness, or the pain and swelling do not improve within a few days, as an X-ray may be needed to rule out a fracture.",
+        "ar": "الالتواء هو تمدد أو تمزق في أحد الأربطة، غالبًا في الكاحل أو الرسغ، ويسبب ألمًا وتورمًا وكدمات. خلال اليومين الأولين أرح المفصل، وضع الثلج، ولفّه برباط ضاغط، وأبقه مرفوعًا. راجع الطبيب إذا لم تستطع الارتكاز على الطرف، أو بدا المفصل مشوهًا، أو ظهر تنميل، أو لم يتحسن الألم والتورم خلال بضعة أيام، فقد تحتاج إلى أشعة لاستبعاد وجود كسر."
+      }
+    },
+    {
+      "id": "heartburn",
+      "recommended_specialty_id": "specialty_gastroenterology",
+      "topic": { "en": "Heartburn and acid reflux", "ar": "الحموضة وارتجاع المريء" },
+      "keywords": {
+        "en": ["heartburn", "acid reflux", "reflux", "indigestion", "burning in my chest", "sour taste"],
+        "ar": ["حموضة", "حرقة المعدة", "ارتجاع المريء", "عسر الهضم", "حرقان في الصدر", "ارتجاع"]
+      },
+      "content": {
+        "en": "Heartburn is a burning feeling in the chest or throat caused by stomach acid flowing back into the food pipe (reflux). Eating smaller meals, not lying down for three hours after eating, and limiting fatty or spicy foods, coffee, and smoking help. Antacids can relieve occasional symptoms. See a gastroenterologist if heartburn happens more than twice a week, or comes with difficulty swallowing, vomiting, or weight loss. Chest pain with sweating or breathlessness may be a heart problem and needs emergency care.",
+        "ar": "الحموضة إحساس بالحرقان في الصدر أو الحلق بسبب رجوع حمض المعدة إلى المريء. يساعد تناول وجبات أصغر، وعدم الاستلقاء لمدة ثلاث ساعات بعد الأكل، والتقليل من الأطعمة الدهنية أو الحارة والقهوة والتدخين. يمكن لمضادات الحموضة تخفيف الأعراض العارضة. راجع طبيب الجهاز الهضمي إذا تكررت الحموضة أكثر من مرتين أسبوعيًا، أو صاحبتها صعوبة في البلع أو قيء أو فقدان في الوزن. ألم الصدر المصحوب بالتعرق أو ضيق النفس قد يكون مشكلة في القلب ويحتاج إلى رعاية طارئة."
+      }
+    },
+    {
+      "id": "diarrhea",
+      "recommended_specialty_id": "specialty_gastroenterology",
+      "topic": { "en": "Diarrhea", "ar": "الإسهال" },
+      "keywords": {
+        "en": ["diarrhea", "diarrhoea", "loose stool", "stomach bug", "food poisoning", "gastroenteritis"],
+        "ar": ["إسهال", "تسمم غذائي", "نزلة معوية", "برد في المعدة", "إسهال شديد"]
+      },
+      "content": {
+        "en": "Diarrhea is usually caused by a viral infection or contaminated food and clears within a few days. The main risk is dehydration, so drink plenty of fluids and use an oral rehydration solution. Eat light foods and avoid fatty foods, dairy, and caffeine until you improve. See a doctor if diarrhea lasts more than two days in adults, or if there is blood in the stool, high fever, severe abdominal pain, or signs of dehydration such as very little urine, dizziness, or a dry mouth.",
+        "ar": "يحدث الإسهال عادةً بسبب عدوى فيروسية أو طعام ملوث ويزول خلال أيام قليلة. الخطر الأساسي هو الجفاف، لذا اشرب الكثير من السوائل واستخدم محلول معالجة الجفاف. تناول أطعمة خفيفة وتجنب الدهون ومنتجات الألبان والكافيين حتى تتحسن. راجع الطبيب إذا استمر الإسهال أكثر من يومين لدى البالغين، أو ظهر دم في البراز، أو حمى مرتفعة، أو ألم شديد في البطن، أو علامات جفاف مثل قلة البول الشديدة أو الدوخة أو جفاف الفم."
+      }
+    },
+    {
+      "id": "nausea_vomiting",
+      "recommended_specialty_id": "specialty_gastroenterology",
+      "topic": { "en": "Nausea and vomiting", "ar": "الغثيان والقيء" },
+      "keywords": {
+        "en": ["nausea", "vomiting", "throwing up", "feel sick", "sick to my stomach", "queasy"],
+        "ar": ["غثيان", "قيء", "ترجيع", "استفراغ", "لعيان نفس", "رغبة في التقيؤ"]
+      },
+      "content": {
+        "en": "Nausea and vomiting are often caused by a stomach virus, food poisoning, motion sickness, or pregnancy. Take small, frequent sips of water or oral rehydration solution, then move to plain foods such as rice, toast, or bananas once you can keep fluids down. See a doctor if vomiting lasts more than a day, you cannot keep fluids down, or you show signs of dehydration. Vomiting blood, severe abdominal pain, or vomiting after a head injury needs urgent care.",
+        "ar": "غالبًا ما يحدث الغثيان والقيء بسبب فيروس في المعدة أو تسمم غذائي أو دوار الحركة أو الحمل. اشرب رشفات صغيرة ومتكررة من الماء أو محلول معالجة الجفاف، ثم انتقل إلى أطعمة بسيطة مثل الأرز أو الخبز المحمص أو الموز عندما تستطيع الاحتفاظ بالسوائل. راجع الطبيب إذا استمر القيء أكثر من يوم، أو لم تستطع الاحتفاظ بالسوائل، أو ظهرت علامات الجفاف. القيء المصحوب بدم أو ألم شديد في البطن أو القيء بعد إصابة في الرأس يحتاج إلى رعاية عاجلة."
+      }
+    },
+    {
+      "id": "abdominal_pain",
+      "recommended_specialty_id": "specialty_gastroenterology",
+      "topic": { "en": "Abdominal pain", "ar": "ألم البطن" },
+      "keywords": {
+        "en": ["stomach ache", "abdominal pain", "stomach pain", "belly pain", "cramps", "bloating", "gas"],
+        "ar": ["ألم في البطن", "مغص", "وجع في بطني", "ألم المعدة", "انتفاخ", "غازات"]
+      },
+      "content": {
+        "en": "Mild abdominal pain from gas, indigestion, or constipation usually passes on its own. Rest, drink water, and avoid heavy or spicy food. See a doctor if the pain lasts more than a day, keeps coming back, or comes with fever, vomiting, or changes in bowel habits. Seek emergency care for sudden, severe pain, pain in the lower right abdomen that worsens with movement, a hard and tender belly, or pain with vomiting blood or black stools.",
+        "ar": "ألم البطن الخفيف الناتج عن الغازات أو عسر الهضم أو الإمساك يزول عادةً من تلقاء نفسه. استرح واشرب الماء وتجنب الأطعمة الثقيلة أو الحارة. راجع الطبيب إذا استمر الألم أكثر من يوم، أو تكرر، أو صاحبه حمى أو قيء أو تغير في عادات الإخراج. اطلب الرعاية الطارئة عند ألم مفاجئ وشديد، أو ألم في أسفل البطن من الجهة اليمنى يزداد مع الحركة، أو بطن متصلب ومؤلم عند اللمس، أو ألم مع قيء دموي أو براز أسود."
+      }
+    },
+    {
+      "id": "constipation",
+      "recommended_specialty_id": "specialty_gastroenterology",
+      "topic": { "en": "Constipation", "ar": "الإمساك" },
+      "keywords": {
+        "en": ["constipation", "constipated", "hard stool", "no bowel movement", "straining"],
+        "ar": ["إمساك", "صعوبة في الإخراج", "براز صلب", "قلة الإخراج"]
+      },
+      "content": {
+        "en": "Constipation means infrequent, hard, or painful bowel movements. Drinking more water, eating fiber-rich foods such as vegetables, fruit, and whole grains, and being physically active usually help. Do not ignore the urge to go. See a doctor if constipation lasts more than three weeks, or comes with blood in the stool, severe pain, unexplained weight loss, or alternating with diarrhea.",
+        "ar": "الإمساك هو قلة عدد مرات الإخراج أو صلابة البراز أو الإخراج المؤلم. يساعد عادةً شرب المزيد من الماء، وتناول الأطعمة الغنية بالألياف مثل الخضروات والفواكه والحبوب الكاملة، وممارسة النشاط البدني. لا تتجاهل الرغبة في الإخراج. راجع الطبيب إذا استمر الإمساك أكثر من ثلاثة أسابيع، أو صاحبه دم في البراز، أو ألم شديد، أو فقدان وزن غير مبرر، أو تناوب مع الإسهال."
+      }
+    },
+    {
+      "id": "high_blood_pressure",
+      "recommended_specialty_id": "specialty_cardiology",
+      "topic": { "en": "High blood pressure", "ar": "ارتفاع ضغط الدم" },
+      "keywords": {
+        "en": ["high blood pressure", "hypertension", "blood pressure", "pressure reading"],
+        "ar": ["ضغط الدم", "ارتفاع ضغط الدم", "الضغط العالي", "ضغط مرتفع", "قياس الضغط"]
+      },
+      "content": {
+        "en": "High blood pressure usually causes no symptoms, so regular measurement is the only way to know. A reading of 130/80 mmHg or higher on repeated checks is generally considered high. Reducing salt, staying active, keeping a healthy weight, limiting caffeine, and not smoking help lower blood pressure. See a cardiologist to confirm the diagnosis and discuss treatment. Seek emergency care for a very high reading (180/120 or higher) together with chest pain, breathlessness, severe headache, or vision changes.",
+        "ar": "ارتفاع ضغط الدم لا يسبب أعراضًا في الغالب، لذا فإن القياس المنتظم هو الطريقة الوحيدة لاكتشافه. تُعتبر القراءة 130/80 ملم زئبق أو أعلى عند تكرار القياس مرتفعة بشكل عام. يساعد تقليل الملح والنشاط البدني والحفاظ على وزن صحي والتقليل من الكافيين والامتناع عن التدخين في خفض الضغط. راجع طبيب القلب لتأكيد التشخيص ومناقشة العلاج. اطلب الرعاية الطارئة عند قراءة مرتفعة جدًا (180/120 أو أعلى) مع ألم في الصدر أو ضيق نفس أو صداع شديد أو تغير في الرؤية."
+      }
+    },
+    {
+      "id": "palpitations",
+      "recommended_specialty_id": "specialty_cardiology",
+      "topic": { "en": "Palpitations", "ar": "خفقان القلب" },
+      "keywords": {
+        "en": ["palpitations", "heart racing", "fast heartbeat", "irregular heartbeat", "heart pounding", "skipped beats"],
+        "ar": ["خفقان", "سرعة ضربات القلب", "دقات قلب سريعة", "عدم انتظام ضربات القلب", "قلبي بيدق بسرعة"]
+      },
+      "content": {
+        "en": "Palpitations are a feeling that your heart is racing, pounding, fluttering, or skipping beats. They are often harmless and linked to caffeine, stress, dehydration, or lack of sleep. Cutting down on coffee, energy drinks, and smoking can help. See a cardiologist if palpitations are frequent, last several minutes, or you have known heart disease. Seek emergency care if they come with chest pain, fainting, or shortness of breath.",
+        "ar": "الخفقان هو الإحساس بأن قلبك يتسارع أو يدق بقوة أو يرفرف أو يفوّت نبضات. غالبًا ما يكون غير ضار ويرتبط بالكافيين أو التوتر أو الجفاف أو قلة النوم. يساعد التقليل من القهوة ومشروبات الطاقة والتدخين. راجع طبيب القلب إذا تكرر الخفقان أو استمر عدة دقائق أو كان لديك مرض قلبي معروف. اطلب الرعاية الطارئة إذا صاحبه ألم في الصدر أو إغماء أو ضيق في التنفس."
+      }
+    },
+    {
+      "id": "dizziness",
+      "recommended_specialty_id": "specialty_neurology",
+      "topic": { "en": "Dizziness and vertigo", "ar": "الدوخة والدوار" },
+      "keywords": {
+        "en": ["dizziness", "dizzy", "vertigo", "lightheaded", "room spinning", "loss of balance"],
+        "ar": ["دوخة", "دوار", "الدنيا بتلف", "عدم الاتزان", "دايخ"]
+      },
+      "content": {
+        "en": "Dizziness can feel like lightheadedness or a spinning sensation (vertigo). Common causes include dehydration, standing up quickly, low blood sugar, and inner ear problems. Sit or lie down until it passes, stand up slowly, and drink fluids. See a doctor if dizziness keeps coming back or comes with hearing loss or ringing in the ears. Seek emergency care if dizziness is sudden and comes with weakness, numbness, trouble speaking, chest pain, or fainting.",
+        "ar": "قد تكون الدوخة شعورًا بخفة الرأس أو إحساسًا بالدوران (الدوار). من أسبابها الشائعة الجفاف والوقوف بسرعة وانخفاض سكر الدم ومشكلات الأذن الداخلية. اجلس أو استلقِ حتى تزول، وقف ببطء، واشرب السوائل. راجع الطبيب إذا تكررت الدوخة أو صاحبها ضعف في السمع أو طنين في الأذن. اطلب الرعاية الطارئة إذا كانت الدوخة مفاجئة وصاحبها ضعف أو تنميل أو صعوبة في الكلام أو ألم في الصدر أو إغماء."
+      }
+    },
+    {
+      "id": "skin_rash",
+      "recommended_specialty_id": "specialty_dermatology",
+      "topic": { "en": "Skin rash and eczema", "ar": "الطفح الجلدي والإكزيما" },
+      "keywords": {
+        "en": ["rash", "eczema", "itchy skin", "itching", "skin redness", "dry skin", "hives"],
+        "ar": ["طفح جلدي", "إكزيما", "حكة", "هرش", "احمرار الجلد", "جفاف الجلد", "أرتيكاريا"]
+      },
+      "content": {
+        "en": "An itchy, red, or dry rash is often caused by eczema, contact with an irritant, or an allergy. Use a fragrance-free moisturizer, avoid harsh soaps and scratching, and wear soft cotton clothing. A mild over-the-counter hydrocortisone cream can help for a few days. See a dermatologist if the rash spreads, lasts more than a week, blisters, or looks infected. A rash with fever, or with swelling of the face or difficulty breathing, needs urgent care.",
+        "ar": "الطفح الجلدي المصحوب بحكة أو احمرار أو جفاف ينتج غالبًا عن الإكزيما أو ملامسة مادة مهيجة أو الحساسية. استخدم مرطبًا خاليًا من العطور، وتجنب الصابون القاسي والحك، وارتدِ ملابس قطنية ناعمة. يمكن أن يساعد كريم هيدروكورتيزون خفيف متاح دون وصفة لبضعة أيام. راجع طبيب الجلدية إذا انتشر الطفح أو استمر أكثر من أسبوع أو ظهرت فقاعات أو بدا ملتهبًا. الطفح المصحوب بحمى أو بتورم في الوجه أو صعوبة في التنفس يحتاج إلى رعاية عاجلة."
+      }
+    },
+    {
+      "id": "acne",
+      "recommended_specialty_id": "specialty_dermatology",
+      "topic": { "en": "Acne", "ar": "حب الشباب" },
+      "keywords": {
+        "en": ["acne", "pimples", "spots", "blackheads", "breakouts", "whiteheads"],
+        "ar": ["حب الشباب", "بثور", "رؤوس سوداء", "حبوب في الوجه", "حبوب في وشي"]
+      },
+      "content": {
+        "en": "Acne causes pimples, blackheads, and whiteheads, mostly on the face, chest, and back. Wash gently twice a day with a mild cleanser, use oil-free products, and avoid squeezing spots. Over-the-counter products containing benzoyl peroxide or salicylic acid can help mild acne. See a dermatologist if acne is painful, leaves scars, or does not improve after two to three months of treatment.",
+        "ar": "يسبب حب الشباب بثورًا ورؤوسًا سوداء وبيضاء، غالبًا على الوجه والصدر والظهر. اغسل بشرتك بلطف مرتين يوميًا بمنظف خفيف، واستخدم منتجات خالية من الزيوت، وتجنب عصر الحبوب. يمكن للمنتجات المتاحة دون وصفة التي تحتوي على البنزويل بيروكسايد أو حمض الساليسيليك أن تساعد في الحالات الخفيفة. راجع طبيب الجلدية إذا كان حب الشباب مؤلمًا أو يترك ندبات أو لم يتحسن بعد شهرين إلى ثلاثة أشهر من العلاج."
+      }
+    },
+    {
+      "id": "urinary_tract_infection",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Urinary tract infection", "ar": "التهاب المسالك البولية" },
+      "keywords": {
+        "en": ["urinary tract infection", "uti", "burning urination", "painful urination", "frequent urination", "bladder infection", "burning when I pee", "pain when peeing", "urine"],
+        "ar": ["التهاب المسالك البولية", "حرقان في البول", "حرقة البول", "كثرة التبول", "التهاب المثانة", "ألم عند التبول"]
+      },
+      "content": {
+        "en": "A urinary tract infection causes burning when passing urine, needing to urinate often, and discomfort in the lower abdomen. Drink plenty of water and do not delay urinating. A doctor should assess it, as antibiotics are usually needed. See a doctor promptly if you are pregnant, are a man, or the symptoms are in a child. Fever, back or side pain, chills, or vomiting may mean a kidney infection and need urgent care.",
+        "ar": "يسبب التهاب المسالك البولية حرقانًا عند التبول، والحاجة إلى التبول كثيرًا، وانزعاجًا في أسفل البطن. اشرب الكثير من الماء ولا تؤخر التبول. يجب أن يقيّم الطبيب الحالة لأن المضادات الحيوية تكون مطلوبة عادةً. راجع الطبيب فورًا إذا كنتِ حاملًا، أو كان المصاب رجلًا أو طفلًا. الحمى أو ألم الظهر أو الجنب أو القشعريرة أو القيء قد تعني التهابًا في الكلى وتحتاج إلى رعاية عاجلة."
+      }
+    },
+    {
+      "id": "insomnia",
+      "recommended_specialty_id": "specialty_general_medicine",
+      "topic": { "en": "Trouble sleeping (insomnia)", "ar": "الأرق" },
+      "keywords": {
+        "en": ["insomnia", "can't sleep", "trouble sleeping", "sleeplessness", "waking up at night"],
+        "ar": ["أرق", "قلة النوم", "صعوبة في النوم", "مش عارف أنام", "لا أستطيع النوم"]
+      },
+      "content": {
+        "en": "Insomnia means having trouble falling asleep or staying asleep. Keep regular sleep and wake times, avoid caffeine after midday, stop using screens an hour before bed, and keep the bedroom dark and quiet. Avoid long daytime naps. See a doctor if poor sleep lasts more than a few weeks or affects how you function during the day, as conditions such as anxiety, depression, or sleep apnea may need treatment.",
+        "ar": "الأرق هو صعوبة في النوم أو في الاستمرار فيه. حافظ على مواعيد ثابتة للنوم والاستيقاظ، وتجنب الكافيين بعد الظهر، وتوقف عن استخدام الشاشات قبل النوم بساعة، واجعل غرفة النوم مظلمة وهادئة. تجنب القيلولة الطويلة أثناء النهار. راجع الطبيب إذا استمر ضعف النوم أكثر من بضعة أسابيع أو أثّر على أدائك اليومي، فقد تحتاج حالات مثل القلق أو الاكتئاب أو انقطاع النفس أثناء النوم إلى علاج."
+      }
+    }
+  ]
+}

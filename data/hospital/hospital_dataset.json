@@ -1,0 +1,232 @@
+{
+  "hospitals": [
+    {
+      "id": "hospital_al_raya",
+      "name": {
+        "en": "Al Raya Medical Group",
+        "ar": "مجموعة الراية الطبية"
+      }
+    }
+  ],
+  "specialties": [
+    {
+      "id": "specialty_general_medicine",
+      "name": { "en": "General Medicine", "ar": "الطب العام" }
+    },
+    {
+      "id": "specialty_cardiology",
+      "name": { "en": "Cardiology", "ar": "طب القلب" }
+    },
+    {
+      "id": "specialty_neurology",
+      "name": { "en": "Neurology", "ar": "طب الأعصاب" }
+    },
+    {
+      "id": "specialty_orthopedics",
+      "name": { "en": "Orthopedics", "ar": "جراحة العظام" }
+    },
+    {
+      "id": "specialty_dermatology",
+      "name": { "en": "Dermatology", "ar": "الأمراض الجلدية" }
+    },
+    {
+      "id": "specialty_pediatrics",
+      "name": { "en": "Pediatrics", "ar": "طب الأطفال" }
+    },
+    {
+      "id": "specialty_ent",
+      "name": { "en": "Ear, Nose and Throat", "ar": "الأنف والأذن والحنجرة" }
+    },
+    {
+      "id": "specialty_gastroenterology",
+      "name": { "en": "Gastroenterology", "ar": "طب الجهاز الهضمي" }
+    }
+  ],
+  "branches": [
+    {
+      "id": "branch_cairo",
+      "hospital_id": "hospital_al_raya",
+      "name": { "en": "Cairo Branch", "ar": "فرع القاهرة" },
+      "city": { "en": "Cairo", "ar": "القاهرة" },
+      "country": { "en": "Egypt", "ar": "مصر" },
+      "specialty_ids": [
+        "specialty_general_medicine",
+        "specialty_cardiology",
+        "specialty_neurology",
+        "specialty_orthopedics",
+        "specialty_dermatology",
+        "specialty_pediatrics",
+        "specialty_ent",
+        "specialty_gastroenterology"
+      ]
+    },
+    {
+      "id": "branch_alexandria",
+      "hospital_id": "hospital_al_raya",
+      "name": { "en": "Alexandria Branch", "ar": "فرع الإسكندرية" },
+      "city": { "en": "Alexandria", "ar": "الإسكندرية" },
+      "country": { "en": "Egypt", "ar": "مصر" },
+      "specialty_ids": [
+        "specialty_general_medicine",
+        "specialty_cardiology",
+        "specialty_neurology",
+        "specialty_orthopedics",
+        "specialty_dermatology",
+        "specialty_pediatrics",
+        "specialty_ent"
+      ]
+    },
+    {
+      "id": "branch_riyadh",
+      "hospital_id": "hospital_al_raya",
+      "name": { "en": "Riyadh Branch", "ar": "فرع الرياض" },
+      "city": { "en": "Riyadh", "ar": "الرياض" },
+      "country": { "en": "Saudi Arabia", "ar": "المملكة العربية السعودية" },
+      "specialty_ids": [
+        "specialty_general_medicine",
+        "specialty_cardiology",
+        "specialty_neurology",
+        "specialty_orthopedics",
+        "specialty_dermatology",
+        "specialty_pediatrics",
+        "specialty_gastroenterology"
+      ]
+    }
+  ],
+  "doctors": [
+    {
+      "id": "doctor_ahmed_mansour",
+      "name": { "en": "Dr. Ahmed Mansour", "ar": "د. أحمد منصور" },
+      "specialty_id": "specialty_general_medicine",
+      "branch_ids": ["branch_cairo", "branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_mariam_elsayed",
+      "name": { "en": "Dr. Mariam El-Sayed", "ar": "د. مريم السيد" },
+      "specialty_id": "specialty_general_medicine",
+      "branch_ids": ["branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_khalid_alharbi",
+      "name": { "en": "Dr. Khalid Al-Harbi", "ar": "د. خالد الحربي" },
+      "specialty_id": "specialty_general_medicine",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_omar_farouk",
+      "name": { "en": "Dr. Omar Farouk", "ar": "د. عمر فاروق" },
+      "specialty_id": "specialty_cardiology",
+      "branch_ids": ["branch_cairo"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_youssef_adel",
+      "name": { "en": "Dr. Youssef Adel", "ar": "د. يوسف عادل" },
+      "specialty_id": "specialty_cardiology",
+      "branch_ids": ["branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_layla_nasser",
+      "name": { "en": "Dr. Layla Nasser", "ar": "د. ليلى ناصر" },
+      "specialty_id": "specialty_cardiology",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_sarah_hassan",
+      "name": { "en": "Dr. Sarah Hassan", "ar": "د. سارة حسن" },
+      "specialty_id": "specialty_neurology",
+      "branch_ids": ["branch_cairo"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_reem_fawzi",
+      "name": { "en": "Dr. Reem Fawzi", "ar": "د. ريم فوزي" },
+      "specialty_id": "specialty_neurology",
+      "branch_ids": ["branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_faisal_alqahtani",
+      "name": { "en": "Dr. Faisal Al-Qahtani", "ar": "د. فيصل القحطاني" },
+      "specialty_id": "specialty_neurology",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_hany_salem",
+      "name": { "en": "Dr. Hany Salem", "ar": "د. هاني سالم" },
+      "specialty_id": "specialty_orthopedics",
+      "branch_ids": ["branch_cairo", "branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_noura_alzahrani",
+      "name": { "en": "Dr. Noura Al-Zahrani", "ar": "د. نورة الزهراني" },
+      "specialty_id": "specialty_orthopedics",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_dina_mahmoud",
+      "name": { "en": "Dr. Dina Mahmoud", "ar": "د. دينا محمود" },
+      "specialty_id": "specialty_dermatology",
+      "branch_ids": ["branch_cairo", "branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_amal_alshehri",
+      "name": { "en": "Dr. Amal Al-Shehri", "ar": "د. أمل الشهري" },
+      "specialty_id": "specialty_dermatology",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_mona_ibrahim",
+      "name": { "en": "Dr. Mona Ibrahim", "ar": "د. منى إبراهيم" },
+      "specialty_id": "specialty_pediatrics",
+      "branch_ids": ["branch_cairo"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_tarek_amin",
+      "name": { "en": "Dr. Tarek Amin", "ar": "د. طارق أمين" },
+      "specialty_id": "specialty_pediatrics",
+      "branch_ids": ["branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_abdullah_alotaibi",
+      "name": { "en": "Dr. Abdullah Al-Otaibi", "ar": "د. عبدالله العتيبي" },
+      "specialty_id": "specialty_pediatrics",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_karim_nabil",
+      "name": { "en": "Dr. Karim Nabil", "ar": "د. كريم نبيل" },
+      "specialty_id": "specialty_ent",
+      "branch_ids": ["branch_cairo", "branch_alexandria"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_huda_samir",
+      "name": { "en": "Dr. Huda Samir", "ar": "د. هدى سمير" },
+      "specialty_id": "specialty_gastroenterology",
+      "branch_ids": ["branch_cairo"],
+      "languages": ["ar", "en"]
+    },
+    {
+      "id": "doctor_abdulrahman_saleh",
+      "name": { "en": "Dr. Abdulrahman Saleh", "ar": "د. عبدالرحمن صالح" },
+      "specialty_id": "specialty_gastroenterology",
+      "branch_ids": ["branch_riyadh"],
+      "languages": ["ar", "en"]
+    }
+  ]
+}
+
