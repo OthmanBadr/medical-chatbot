@@ -110,7 +110,7 @@ user turns before searching, without an extra model call.
 
 | Role | Model | Served by |
 |---|---|---|
-| Intent, safety triage, answers | `qwen3:4b-instruct-2507-q8_0` (laptop) or an 8B Qwen3 (GPU) | Ollama / vLLM |
+| Intent, safety triage, answers | `qwen3:4b-instruct-2507-q8_0` | Ollama / vLLM |
 | Embeddings | `qwen3-embedding:0.6b` | Ollama / vLLM |
 
 - **Open weights** because patient symptoms should not go to a third-party API,
