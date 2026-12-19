@@ -736,3 +736,69 @@ def test_yes_after_a_booking_offer_books_even_if_the_model_calls_it_small_talk()
     assert isinstance(response, ActionResponse)
     assert response.action.value == "book_appointment"
     assert response.missing_fields == ["branch"]
+
+
+class FindDoctorClassifier:
+    """Reads a bare doctor name as find_doctor, as the live model did."""
+
+    def classify(self, message, history):
+        return IntentResult(
+            intent=Intent.FIND_DOCTOR,
+            language=Language.ENGLISH,
+            doctor_name=message,
+        )
+
+
+def test_doctor_name_answering_which_doctor_completes_the_booking() -> None:
+    store = InMemorySessionStore()
+    store.save_state(
+        "session_pick_doctor",
+        ConversationState(
+            booking=BookingDraft(
+                branch_id="branch_cairo", specialty_id="specialty_neurology"
+            ),
+            pending_action=ActionName.BOOK_APPOINTMENT,
+        ),
+    )
+    workflow = ChatWorkflow(
+        classifier=FindDoctorClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    response = chat(workflow, "session_pick_doctor", "Dr. Sarah Hassan")
+
+    assert isinstance(response, ActionResponse)
+    assert response.action.value == "book_appointment"
+    assert response.status is ActionStatus.READY
+    assert response.data.doctor.id == "doctor_sarah_hassan"
+
+
+def test_a_full_doctor_question_during_a_booking_stays_a_question() -> None:
+    store = InMemorySessionStore()
+    store.save_state(
+        "session_ask_doctor",
+        ConversationState(pending_action=ActionName.BOOK_APPOINTMENT),
+    )
+    workflow = ChatWorkflow(
+        classifier=FindDoctorClassifier(),
+        medical_retriever=MockMedicalRetriever([]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        session_store=store,
+    )
+
+    response = chat(
+        workflow, "session_ask_doctor", "Which branches does Dr. Sarah Hassan work at?"
+    )
+
+    assert isinstance(response, ActionResponse)
+    assert response.action.value == "find_doctor"

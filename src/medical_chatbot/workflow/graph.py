@@ -213,13 +213,22 @@ class ChatWorkflow:
         if conversation.booking_offered and is_affirmative:
             return result.model_copy(update={"intent": Intent.BOOK_APPOINTMENT})
 
-        if result.intent not in {Intent.MEDICAL_QUESTION, Intent.UNKNOWN}:
-            return result
-
         pending = conversation.pending_action
         mentions_entity = any(
             (result.branch_name, result.specialty_name, result.doctor_name)
         )
+        # A bare name answering "Which doctor?" continues the booking, even if
+        # the model read it as a request for that doctor's profile.
+        answers_booking_question = (
+            pending is ActionName.BOOK_APPOINTMENT
+            and result.intent in {Intent.FIND_DOCTOR, Intent.SMALL_TALK}
+            and len(tokens) <= 4
+        )
+        if result.intent not in {Intent.MEDICAL_QUESTION, Intent.UNKNOWN} and not (
+            answers_booking_question
+        ):
+            return result
+
         if pending not in {None, ActionName.UNKNOWN} and mentions_entity:
             return result.model_copy(update={"intent": Intent(pending.value)})
         return result
