@@ -8,6 +8,8 @@ from medical_chatbot.chat.contracts import (
     BranchesData,
     ChatRequest,
     ChatResponse,
+    ChatRole,
+    ConversationMessage,
     DoctorsData,
     Intent,
     IntentResult,
@@ -16,6 +18,7 @@ from medical_chatbot.chat.contracts import (
     SpecialtiesData,
     Urgency,
 )
+from medical_chatbot.chat.sessions import InMemorySessionStore, SessionStore
 
 __all__ = [
     "ActionName",
@@ -25,11 +28,15 @@ __all__ = [
     "BranchesData",
     "ChatRequest",
     "ChatResponse",
+    "ChatRole",
+    "ConversationMessage",
     "DoctorsData",
     "Intent",
     "IntentResult",
+    "InMemorySessionStore",
     "Language",
     "MedicalResponse",
+    "SessionStore",
     "SpecialtiesData",
     "Urgency",
 ]

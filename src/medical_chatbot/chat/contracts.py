@@ -29,6 +29,11 @@ class Language(StrEnum):
     ENGLISH = "en"
 
 
+class ChatRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"
+
+
 class Intent(StrEnum):
     MEDICAL_QUESTION = "medical_question"
     LIST_BRANCHES = "list_branches"
@@ -63,6 +68,11 @@ class Urgency(StrEnum):
 class ChatRequest(ContractModel):
     session_id: SessionId
     message: NonEmptyText
+
+
+class ConversationMessage(ContractModel):
+    role: ChatRole
+    content: NonEmptyText
 
 
 class IntentResult(ContractModel):
