@@ -202,6 +202,20 @@ The first start embeds the 52 passages (about 50 s on CPU) and caches them in
 `.cache/`. Later starts are instant. Open http://localhost:8000/docs for the
 interactive API.
 
+### Chat in a browser
+
+A chat window (built with [Gradio](https://www.gradio.app/)) runs on top of the
+same `/api/v1/chat` endpoint. It shows each answer with its urgency and sources,
+bookings as a table, and the raw JSON on request:
+
+```powershell
+pip install -e ".[demo]"
+python -m medical_chatbot.demo_ui
+```
+
+Then open http://127.0.0.1:7860. The demo notebook opens the same window on
+Colab, with a temporary public link.
+
 ### Configuration
 
 All settings are optional environment variables; defaults target local
@@ -500,6 +514,7 @@ was checked by running the app against real models.
 src/medical_chatbot/
   api/          FastAPI app and routes
   bootstrap.py  builds the production app from settings
+  demo_ui.py    Gradio chat window for demos
   config.py     environment-variable settings
   chat/         request/response contracts, session store
   domain/       hospital data models
