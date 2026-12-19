@@ -8,7 +8,8 @@ call :func:`build_chat_ui` from a notebook.
 
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 
 from medical_chatbot.chat import Language
 from medical_chatbot.safety.text import detect_language
@@ -46,13 +47,50 @@ def _name(item: dict, language: str) -> str:
     return item["name"]["ar" if language == "ar" else "en"]
 
 
+Names = Mapping[str, Mapping[str, str]]
+"""Display names by id, e.g. ``{"branch_cairo": {"en": "Cairo Branch", "ar": ...}}``."""
+
+LIST_LABELS = {
+    "doctors": ("Doctors", "الأطباء"),
+    "specialties": ("Specialties", "التخصصات"),
+    "branches": ("Branches", "الفروع"),
+}
+
+
+def load_names(dataset_path: str | Path) -> dict[str, dict[str, str]]:
+    """Branch and specialty names from the hospital dataset, by id."""
+    data = json.loads(Path(dataset_path).read_text(encoding="utf-8"))
+    return {
+        item["id"]: item["name"]
+        for key in ("branches", "specialties")
+        for item in data.get(key, [])
+    }
+
+
+def _doctor_line(doctor: dict, language: str, names: Names) -> str:
+    """A doctor with their specialty and branches, when the names are known."""
+    side = "ar" if language == "ar" else "en"
+    details = []
+    if doctor.get("specialty_id") in names:
+        details.append(names[doctor["specialty_id"]][side])
+    branches = [names[b][side] for b in doctor.get("branch_ids", []) if b in names]
+    if branches:
+        details.append(("، " if side == "ar" else ", ").join(branches))
+    suffix = f" — {' · '.join(details)}" if details else ""
+    return f"- {_name(doctor, language)}{suffix} (`{doctor['id']}`)"
+
+
 def _json_block(body: dict) -> str:
     raw = json.dumps(body, ensure_ascii=False, indent=2)
     return f"<details><summary>JSON</summary>\n\n```json\n{raw}\n```\n</details>"
 
 
-def render_reply(body: dict, language: str) -> str:
-    """Format one API reply as Markdown, with the raw JSON underneath."""
+def render_reply(body: dict, language: str, names: Names | None = None) -> str:
+    """Format one API reply as Markdown, with the raw JSON underneath.
+
+    ``names`` lets doctor listings show specialty and branch names.
+    """
+    names = names or {}
     kind = body.get("type")
     arabic = language == Language.ARABIC.value
 
@@ -83,8 +121,20 @@ def render_reply(body: dict, language: str) -> str:
                 lines.append(f"| {ar if arabic else en} | {_name(data[key], language)} (`{data[key]['id']}`) |")
         else:
             for key in ("doctors", "specialties", "branches"):
-                for item in data.get(key) or []:
-                    lines.append(f"- {_name(item, language)} (`{item['id']}`)")
+                items = data.get(key) or []
+                if not items:
+                    continue
+                en, ar = LIST_LABELS[key]
+                where = ""
+                if data.get("branch"):
+                    where = (" في " if arabic else " at ") + _name(data["branch"], language)
+                lines.append(f"**{ar if arabic else en}{where} ({len(items)})**\n")
+                for item in items:
+                    lines.append(
+                        _doctor_line(item, language, names)
+                        if key == "doctors"
+                        else f"- {_name(item, language)} (`{item['id']}`)"
+                    )
             if not lines:
                 lines.append("لم أجد نتائج." if arabic else "I found no matches.")
         return "\n".join(lines) + "\n\n" + _json_block(body)
@@ -109,9 +159,23 @@ def _new_session_id() -> str:
     return f"web_{uuid.uuid4().hex[:12]}"
 
 
-def build_chat_ui(send: SendMessage, *, title: str = "Al Raya Medical Group assistant"):
-    """Build the Gradio app. Each browser tab gets its own chat session."""
+def build_chat_ui(
+    send: SendMessage,
+    *,
+    title: str = "Al Raya Medical Group assistant",
+    names: Names | None = None,
+):
+    """Build the Gradio app. Each browser tab gets its own chat session.
+
+    Branch and specialty names are read from the configured hospital dataset
+    unless ``names`` is given.
+    """
     import gradio as gr  # optional dependency, imported only when used
+
+    if names is None:
+        from medical_chatbot.config import Settings
+
+        names = load_names(Settings.from_env().hospital_dataset_path)
 
     def add_message(message: str, history: list):
         """Show the patient's message at once, with a placeholder reply."""
@@ -131,7 +195,7 @@ def build_chat_ui(send: SendMessage, *, title: str = "Al Raya Medical Group assi
         message = message_text(history[-2]["content"])
         language = detect_language(message).value
         try:
-            reply = render_reply(send(session_id, message), language)
+            reply = render_reply(send(session_id, message), language, names)
         except Exception as exc:  # show the problem instead of a silent failure
             reply = f"⚠️ The chat API failed: `{exc}`"
         return history[:-1] + [{"role": "assistant", "content": reply}]
