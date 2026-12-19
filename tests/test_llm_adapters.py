@@ -218,40 +218,35 @@ FEVER_AR = RetrievedPassage(
 )
 
 
-def medical_reply(answer: str, urgency="routine", specialty=None) -> str:
-    return json.dumps(
-        {"answer": answer, "urgency": urgency, "suggested_specialty_id": specialty},
-        ensure_ascii=False,
-    )
-
-
 def test_medical_responder_satisfies_the_protocol() -> None:
     responder = LLMMedicalResponder(RecordingServer().client(), "qwen")
 
     assert isinstance(responder, MedicalResponder)
 
 
-def test_medical_responder_grounds_the_answer_in_the_passages() -> None:
+def test_medical_responder_grounds_a_plain_text_answer_in_the_passages() -> None:
     server = RecordingServer(
-        medical_reply("Throbbing pain with light sensitivity can be associated with migraine.",
-                      "soon", "specialty_neurology")
+        "Throbbing pain with light sensitivity can be associated with migraine."
     )
 
     response = LLMMedicalResponder(server.client(), "qwen").generate(
         "Throbbing headache and light hurts", [], [MIGRAINE]
     )
 
+    assert response.answer.startswith("Throbbing pain")
     assert response.language is Language.ENGLISH
-    assert response.urgency is Urgency.SOON
+    assert response.urgency is Urgency.ROUTINE  # triage raises it when needed
     assert response.suggested_specialty_id == "specialty_neurology"
     assert response.sources == ["migraine_en"]
-    user_turn = server.requests[0]["messages"][1]["content"]
+    request = server.requests[0]
+    assert "response_format" not in request
+    user_turn = request["messages"][1]["content"]
     assert "[migraine_en] topic: Migraine; specialty: specialty_neurology" in user_turn
     assert "Migraine causes throbbing pain" in user_turn
 
 
 def test_medical_responder_asks_for_the_language_of_the_message() -> None:
-    server = RecordingServer(medical_reply("الحمى شائعة عند الأطفال."))
+    server = RecordingServer("الحمى شائعة عند الأطفال.")
 
     response = LLMMedicalResponder(server.client(), "qwen").generate(
         "ابني عنده سخونية", [], [FEVER_AR]
@@ -261,18 +256,20 @@ def test_medical_responder_asks_for_the_language_of_the_message() -> None:
     assert "Write in Arabic" in server.requests[0]["messages"][0]["content"]
 
 
-def test_medical_responder_replaces_an_invented_specialty() -> None:
-    server = RecordingServer(medical_reply("Answer.", specialty="specialty_astrology"))
+def test_medical_responder_takes_the_specialty_from_the_first_passage_with_one() -> None:
+    no_specialty = MIGRAINE.model_copy(update={"id": "general_en", "recommended_specialty_id": None})
+    server = RecordingServer("Answer.")
 
     response = LLMMedicalResponder(server.client(), "qwen").generate(
-        "headache", [], [MIGRAINE]
+        "headache", [], [no_specialty, MIGRAINE]
     )
 
     assert response.suggested_specialty_id == "specialty_neurology"
+    assert response.sources == ["general_en", "migraine_en"]
 
 
 def test_medical_responder_rejects_an_empty_answer() -> None:
-    server = RecordingServer(medical_reply("   "))
+    server = RecordingServer("   ")
 
     with pytest.raises(ModelOutputError):
         LLMMedicalResponder(server.client(), "qwen").generate("headache", [], [MIGRAINE])

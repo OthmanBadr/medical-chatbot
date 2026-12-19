@@ -6,7 +6,6 @@ deterministic code.
 """
 
 from collections.abc import Sequence
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -18,7 +17,7 @@ from medical_chatbot.chat import (
     Urgency,
 )
 from medical_chatbot.knowledge import RetrievedPassage
-from medical_chatbot.llm.openai_compatible import ModelOutputError, OpenAICompatibleClient
+from medical_chatbot.llm.openai_compatible import OpenAICompatibleClient
 from medical_chatbot.llm.prompts import (
     INTENT_SYSTEM_PROMPT,
     LANGUAGE_NAMES,
@@ -112,7 +111,7 @@ class LLMSafetyTriageModel:
         client: OpenAICompatibleClient,
         model: str,
         *,
-        max_tokens: int = 250,
+        max_tokens: int = 400,
     ) -> None:
         self._client = client
         self._model = model
@@ -140,14 +139,6 @@ class LLMSafetyTriageModel:
         )
 
 
-class _MedicalDraft(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    answer: str
-    urgency: Literal["routine", "soon"]
-    suggested_specialty_id: str | None
-
-
 def _format_passages(context: Sequence[RetrievedPassage]) -> str:
     return "\n\n".join(
         f"[{passage.id}] topic: {passage.topic}; "
@@ -159,9 +150,11 @@ def _format_passages(context: Sequence[RetrievedPassage]) -> str:
 class LLMMedicalResponder:
     """Write a grounded, empathetic answer from retrieved passages.
 
-    The answer language comes from the message, not the model. Sources are
-    the passages supplied, and a specialty the model invents is replaced by
-    the top passage's specialty, so neither can point outside the data.
+    The model writes plain text only. Structured fields come from code: the
+    language from the message, the specialty and sources from the passages,
+    and urgency from the safety triage (which the workflow applies), so none
+    of them can point outside the data. Plain text also matters for cost: in
+    JSON mode the same Arabic answer took about five times as many tokens.
     """
 
     def __init__(
@@ -169,7 +162,7 @@ class LLMMedicalResponder:
         client: OpenAICompatibleClient,
         model: str,
         *,
-        max_tokens: int = 700,
+        max_tokens: int = 600,
     ) -> None:
         self._client = client
         self._model = model
@@ -190,7 +183,7 @@ class LLMMedicalResponder:
             user_turn += f"Recent conversation:\n{format_history(history)}\n\n"
         user_turn += f"Patient's message:\n{message}"
 
-        draft = self._client.complete_json(
+        answer = self._client.complete_text(
             model=self._model,
             messages=[
                 {
@@ -201,26 +194,20 @@ class LLMMedicalResponder:
                 },
                 {"role": "user", "content": user_turn},
             ],
-            output_type=_MedicalDraft,
             max_tokens=self._max_tokens,
         )
-        answer = draft.answer.strip()
-        if not answer:
-            raise ModelOutputError("model returned an empty medical answer")
-
-        known_specialties = [
-            passage.recommended_specialty_id
-            for passage in context
-            if passage.recommended_specialty_id
-        ]
-        specialty_id = draft.suggested_specialty_id
-        if specialty_id not in known_specialties:
-            specialty_id = known_specialties[0] if known_specialties else None
-
+        specialty_id = next(
+            (
+                passage.recommended_specialty_id
+                for passage in context
+                if passage.recommended_specialty_id
+            ),
+            None,
+        )
         return MedicalResponse(
             language=language,
             answer=answer,
-            urgency=Urgency(draft.urgency),
+            urgency=Urgency.ROUTINE,
             suggested_specialty_id=specialty_id,
             sources=[passage.id for passage in context],
         )
