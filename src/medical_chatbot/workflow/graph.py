@@ -30,7 +30,12 @@ from medical_chatbot.chat import (
 )
 from medical_chatbot.domain import Branch, Doctor, Specialty
 from medical_chatbot.knowledge import MedicalRetriever
-from medical_chatbot.llm import IntentClassifier, MedicalResponder
+from medical_chatbot.llm import (
+    IntentClassifier,
+    MedicalResponder,
+    QueryRewriter,
+    RecentTurnsQueryRewriter,
+)
 from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
 from medical_chatbot.safety.text import tokenize
 from medical_chatbot.services import (
@@ -64,6 +69,7 @@ class ChatWorkflow:
         medical_responder: MedicalResponder,
         directory: HospitalDirectory,
         safety_triage: SafetyTriageService,
+        query_rewriter: QueryRewriter | None = None,
         resolver: HospitalEntityResolver | None = None,
         session_store: SessionStore | None = None,
     ) -> None:
@@ -72,6 +78,7 @@ class ChatWorkflow:
         self._medical_responder = medical_responder
         self._directory = directory
         self._safety_triage = safety_triage
+        self._query_rewriter = query_rewriter or RecentTurnsQueryRewriter()
         self._resolver = resolver or HospitalEntityResolver(directory)
         self._session_store = session_store or InMemorySessionStore()
         self._graph = self._build_graph()
@@ -238,11 +245,9 @@ class ChatWorkflow:
     def _retrieve_medical_context(self, state: ChatState) -> dict:
         request = state["request"]
         intent_result = state["intent_result"]
-        passages = self._medical_retriever.retrieve(
-            request.message,
-            intent_result.language,
-        )
-        return {"passages": passages}
+        query = self._query_rewriter.rewrite(request.message, state["history"])
+        passages = self._medical_retriever.retrieve(query, intent_result.language)
+        return {"retrieval_query": query, "passages": passages}
 
     def _generate_medical_response(self, state: ChatState) -> dict:
         request = state["request"]

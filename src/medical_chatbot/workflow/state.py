@@ -21,6 +21,7 @@ class ChatState(TypedDict, total=False):
     conversation: ConversationState
     booking_draft: BookingDraft
     intent_result: IntentResult
+    retrieval_query: str
     passages: list[RetrievedPassage]
     response: ChatResponse
 

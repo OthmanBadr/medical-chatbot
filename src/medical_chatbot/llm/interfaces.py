@@ -18,6 +18,17 @@ class IntentClassifier(Protocol):
 
 
 @runtime_checkable
+class QueryRewriter(Protocol):
+    """Turn a follow-up message into a standalone retrieval query."""
+
+    def rewrite(
+        self,
+        message: str,
+        history: Sequence[ConversationMessage],
+    ) -> str: ...
+
+
+@runtime_checkable
 class MedicalResponder(Protocol):
     """Generate a grounded medical response from retrieved passages.
 

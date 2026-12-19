@@ -564,3 +564,55 @@ def test_thanks_after_booking_offer_does_not_start_booking() -> None:
     response = chat(workflow, "session_thanks", "Thanks")
 
     assert isinstance(response, MessageResponse)
+
+
+def test_follow_up_question_retrieves_context_from_earlier_turn() -> None:
+    passage = RetrievedPassage(
+        id="test_headache_en",
+        language=Language.ENGLISH,
+        topic="headache",
+        content="Test-only placeholder context.",
+        keywords=["headache"],
+    )
+    workflow, _ = build_workflow(passages=[passage])
+
+    chat(workflow, "session_follow_up", "I have a headache")
+    response = chat(workflow, "session_follow_up", "What should I do at night?")
+
+    assert isinstance(response, MedicalResponse)
+    assert response.sources == ["test_headache_en"]
+
+
+class RecordingRewriter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int]] = []
+
+    def rewrite(self, message, history) -> str:
+        self.calls.append((message, len(history)))
+        return "headache"
+
+
+def test_injected_query_rewriter_drives_retrieval() -> None:
+    passage = RetrievedPassage(
+        id="test_headache_en",
+        language=Language.ENGLISH,
+        topic="headache",
+        content="Test-only placeholder context.",
+        keywords=["headache"],
+    )
+    rewriter = RecordingRewriter()
+    workflow = ChatWorkflow(
+        classifier=MockIntentClassifier(),
+        medical_retriever=MockMedicalRetriever([passage]),
+        medical_responder=MockMedicalResponder(),
+        directory=HospitalDirectory.from_json(DATASET_PATH),
+        safety_triage=SafetyTriageService(
+            KeywordSafetyRuleEngine.from_json(SAFETY_RULES_PATH)
+        ),
+        query_rewriter=rewriter,
+    )
+
+    response = chat(workflow, "session_rewriter", "It hurts behind my eyes")
+
+    assert rewriter.calls == [("It hurts behind my eyes", 0)]
+    assert response.sources == ["test_headache_en"]
