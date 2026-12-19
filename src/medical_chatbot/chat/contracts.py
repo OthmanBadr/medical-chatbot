@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from medical_chatbot.domain import Branch, Doctor, Hospital, Specialty
+from medical_chatbot.domain import Branch, Doctor, Hospital, LocalizedText, Specialty
 
 
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -127,6 +127,13 @@ class MedicalResponse(ContractModel):
     sources: list[str] = Field(default_factory=list)
 
 
+class ClarificationOption(ContractModel):
+    """One verified choice the user can pick to answer a clarification."""
+
+    id: NonEmptyText
+    name: LocalizedText
+
+
 class ActionResponse(ContractModel):
     type: Literal["action"] = "action"
     action: ActionName
@@ -134,13 +141,14 @@ class ActionResponse(ContractModel):
     data: ActionData | None = None
     missing_fields: list[str] = Field(default_factory=list)
     question: NonEmptyText | None = None
+    options: list[ClarificationOption] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_status_fields(self) -> Self:
         if self.status is ActionStatus.READY:
             if self.data is None:
                 raise ValueError("ready action responses require data")
-            if self.missing_fields or self.question is not None:
+            if self.missing_fields or self.question is not None or self.options:
                 raise ValueError(
                     "ready action responses cannot contain clarification fields"
                 )

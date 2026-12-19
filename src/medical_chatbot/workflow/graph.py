@@ -1,5 +1,6 @@
 """Controlled LangGraph workflow for medical and hospital action requests."""
 
+from collections.abc import Sequence
 from typing import Literal, cast
 
 from langgraph.graph import END, START, StateGraph
@@ -13,6 +14,7 @@ from medical_chatbot.chat import (
     ChatRequest,
     ChatResponse,
     ChatRole,
+    ClarificationOption,
     DoctorsData,
     InMemorySessionStore,
     Intent,
@@ -22,7 +24,7 @@ from medical_chatbot.chat import (
     SpecialtiesData,
     Urgency,
 )
-from medical_chatbot.domain import LocalizedText
+from medical_chatbot.domain import Branch, Doctor, Specialty
 from medical_chatbot.knowledge import MedicalRetriever
 from medical_chatbot.llm import IntentClassifier, MedicalResponder
 from medical_chatbot.safety import SafetyTriageResult, SafetyTriageService, TriageLevel
@@ -32,6 +34,7 @@ from medical_chatbot.services import (
     HospitalEntityResolver,
     ResolutionStatus,
 )
+from medical_chatbot.services.entity_resolver import EntityResolution
 from medical_chatbot.workflow.state import ChatState
 
 
@@ -271,7 +274,7 @@ class ChatWorkflow:
                 field="branch",
                 status=branch.status,
                 language=intent_result.language,
-                candidates=[match.name for match in branch.matches],
+                candidates=list(branch.matches) or self._directory.list_branches(),
             )
 
         resolved_branch = branch.value
@@ -300,7 +303,7 @@ class ChatWorkflow:
                     field=field,
                     status=resolution.status,
                     language=intent_result.language,
-                    candidates=[match.name for match in resolution.matches],
+                    candidates=list(resolution.matches),
                 )
 
         resolved_branch = branch.value
@@ -328,7 +331,7 @@ class ChatWorkflow:
                 field="doctor",
                 status=resolution.status,
                 language=intent_result.language,
-                candidates=[match.name for match in resolution.matches],
+                candidates=list(resolution.matches),
             )
 
         doctor = resolution.value
@@ -348,7 +351,7 @@ class ChatWorkflow:
                 field="branch",
                 status=branch.status,
                 language=intent_result.language,
-                candidates=[match.name for match in branch.matches],
+                candidates=self._booking_branch_options(state, branch),
             )
 
         resolved_branch = branch.value
@@ -363,7 +366,10 @@ class ChatWorkflow:
                 field="specialty",
                 status=specialty.status,
                 language=intent_result.language,
-                candidates=[match.name for match in specialty.matches],
+                candidates=(
+                    list(specialty.matches)
+                    or self._directory.list_specialties(resolved_branch.id)
+                ),
             )
 
         resolved_specialty = specialty.value
@@ -378,7 +384,11 @@ class ChatWorkflow:
                 field="doctor",
                 status=doctor.status,
                 language=intent_result.language,
-                candidates=[match.name for match in doctor.matches],
+                candidates=list(doctor.matches)
+                or self._directory.list_doctors(
+                    branch_id=resolved_branch.id,
+                    specialty_id=resolved_specialty.id if resolved_specialty else None,
+                ),
             )
 
         resolved_doctor = doctor.value
@@ -392,6 +402,33 @@ class ChatWorkflow:
             status=ActionStatus.READY,
             data=BookingData(**details.model_dump()),
         )
+
+    def _booking_branch_options(
+        self,
+        state: ChatState,
+        branch: EntityResolution[Branch],
+    ) -> list[Branch]:
+        """Offer only branches where the requested doctor or specialty exists."""
+        if branch.matches:
+            return list(branch.matches)
+
+        intent_result = state["intent_result"]
+        branches = self._directory.list_branches()
+        if intent_result.doctor_name:
+            try:
+                doctors = self._directory.find_doctors(intent_result.doctor_name)
+            except ValueError:  # e.g. only a title such as "Dr."
+                doctors = []
+            if doctors:
+                branch_ids = {bid for doctor in doctors for bid in doctor.branch_ids}
+                return [item for item in branches if item.id in branch_ids]
+
+        specialty = self._resolver.resolve_specialty(intent_result.specialty_name)
+        if specialty.value is not None:
+            return [
+                item for item in branches if specialty.value.id in item.specialty_ids
+            ]
+        return branches
 
     def _unknown_action(self, state: ChatState) -> ActionResponse:
         return ActionResponse(
@@ -432,7 +469,7 @@ class ChatWorkflow:
         field: str,
         status: ResolutionStatus,
         language: Language,
-        candidates: list[LocalizedText],
+        candidates: Sequence[Branch | Specialty | Doctor],
     ) -> ActionResponse:
         field_labels = {
             "branch": ("branch", "الفرع"),
@@ -441,28 +478,32 @@ class ChatWorkflow:
             "intent": ("request", "الطلب"),
         }
         field_en, field_ar = field_labels.get(field, (field, field))
+        separator = "، " if language is Language.ARABIC else ", "
+        names = separator.join(
+            candidate.name.ar if language is Language.ARABIC else candidate.name.en
+            for candidate in candidates
+        )
 
-        if status is ResolutionStatus.MISSING:
-            question = self._text(
-                language,
-                en=f"Which {field_en} would you prefer?",
-                ar=f"ما هو {field_ar} الذي تفضله؟",
-            )
-        elif status is ResolutionStatus.AMBIGUOUS:
-            names = ", ".join(
-                candidate.ar if language is Language.ARABIC else candidate.en
-                for candidate in candidates
-            )
+        if status is ResolutionStatus.AMBIGUOUS:
             question = self._text(
                 language,
                 en=f"Which {field_en} did you mean: {names}?",
                 ar=f"أي {field_ar} تقصد: {names}؟",
             )
+        elif status is ResolutionStatus.MISSING:
+            question = self._text(
+                language,
+                en=f"Which {field_en} would you prefer"
+                + (f": {names}?" if names else "?"),
+                ar=f"ما هو {field_ar} الذي تفضله" + (f": {names}؟" if names else "؟"),
+            )
         else:
             question = self._text(
                 language,
-                en=f"I could not find that {field_en}. Could you choose another?",
-                ar=f"لم أتمكن من العثور على {field_ar}. هل يمكنك اختيار واحد آخر؟",
+                en=f"I could not find that {field_en}."
+                + (f" Available options: {names}." if names else " Could you choose another?"),
+                ar=f"لم أتمكن من العثور على {field_ar}."
+                + (f" الخيارات المتاحة: {names}." if names else " هل يمكنك اختيار واحد آخر؟"),
             )
 
         return ActionResponse(
@@ -470,6 +511,10 @@ class ChatWorkflow:
             status=ActionStatus.NEEDS_CLARIFICATION,
             missing_fields=[field],
             question=question,
+            options=[
+                ClarificationOption(id=candidate.id, name=candidate.name)
+                for candidate in candidates
+            ],
         )
 
     @staticmethod

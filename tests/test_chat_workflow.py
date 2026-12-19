@@ -361,3 +361,67 @@ def test_no_context_answer_still_suggests_booking() -> None:
 
     assert isinstance(response, MedicalResponse)
     assert "book an appointment" in response.answer
+
+
+def test_booking_missing_branch_offers_only_the_doctors_branches() -> None:
+    workflow, _ = build_workflow()
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_branch_options",
+            message="Book an appointment with Dr. Sarah",
+        )
+    )
+
+    assert isinstance(response, ActionResponse)
+    assert response.missing_fields == ["branch"]
+    assert [option.id for option in response.options] == ["branch_cairo"]
+    assert response.question == "Which branch would you prefer: Cairo Branch?"
+
+
+def test_booking_missing_doctor_offers_matching_doctors() -> None:
+    workflow, _ = build_workflow()
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_doctor_options",
+            message="Book a neurology appointment at the Cairo branch",
+        )
+    )
+
+    assert isinstance(response, ActionResponse)
+    assert response.status is ActionStatus.NEEDS_CLARIFICATION
+    assert response.missing_fields == ["doctor"]
+    assert [option.id for option in response.options] == ["doctor_sarah_hassan"]
+    assert "Dr. Sarah Hassan" in response.question
+
+
+def test_booking_doctor_not_at_branch_lists_available_doctors() -> None:
+    workflow, _ = build_workflow()
+    directory = HospitalDirectory.from_json(DATASET_PATH)
+
+    response = workflow.invoke(
+        ChatRequest(
+            session_id="session_wrong_branch",
+            message="Book an appointment with Dr. Layla at the Cairo branch",
+        )
+    )
+
+    assert isinstance(response, ActionResponse)
+    assert response.missing_fields == ["doctor"]
+    assert response.question.startswith("I could not find that doctor.")
+    assert [option.id for option in response.options] == [
+        doctor.id for doctor in directory.list_doctors(branch_id="branch_cairo")
+    ]
+
+
+def test_arabic_clarification_lists_arabic_names() -> None:
+    workflow, _ = build_workflow()
+
+    response = workflow.invoke(
+        ChatRequest(session_id="session_options_ar", message="احجز موعد مع د. سارة")
+    )
+
+    assert isinstance(response, ActionResponse)
+    assert response.missing_fields == ["branch"]
+    assert "فرع القاهرة" in response.question

@@ -8,6 +8,7 @@ from medical_chatbot.chat import (
     BranchesData,
     ChatRequest,
     ChatResponse,
+    ClarificationOption,
     Intent,
     IntentResult,
     Language,
@@ -112,3 +113,18 @@ def test_chat_response_rejects_unknown_discriminator() -> None:
             }
         )
 
+
+
+def test_ready_action_cannot_carry_clarification_options() -> None:
+    with pytest.raises(ValidationError):
+        ActionResponse(
+            action=ActionName.LIST_BRANCHES,
+            status=ActionStatus.READY,
+            data=BranchesData(branches=[]),
+            options=[
+                ClarificationOption(
+                    id="branch_cairo",
+                    name=LocalizedText(en="Cairo Branch", ar="فرع القاهرة"),
+                )
+            ],
+        )
