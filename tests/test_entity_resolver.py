@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from medical_chatbot.domain import HospitalDataset
 from medical_chatbot.services import (
     HospitalDirectory,
@@ -77,3 +79,48 @@ def test_ambiguous_doctor_name_returns_all_candidates() -> None:
         "doctor_ahmed_nasser",
     }
 
+
+
+@pytest.mark.parametrize(
+    "name, specialty_id",
+    [
+        ("cardiologists", "specialty_cardiology"),
+        ("heart doctors", "specialty_cardiology"),
+        ("دكتور قلب", "specialty_cardiology"),
+        ("أطباء القلب", "specialty_cardiology"),
+        ("neurologists", "specialty_neurology"),
+        ("pediatricians", "specialty_pediatrics"),
+        ("دكاترة الأطفال", "specialty_pediatrics"),
+        ("دكتور عظام", "specialty_orthopedics"),
+        ("skin doctor", "specialty_dermatology"),
+        ("ENT", "specialty_ent"),
+        ("الأنف والأذن والحنجرة", "specialty_ent"),
+        ("Gastroenterology", "specialty_gastroenterology"),
+        ("الطب العام", "specialty_general_medicine"),
+    ],
+)
+def test_specialty_resolves_from_everyday_and_plural_names(name, specialty_id) -> None:
+    resolver = HospitalEntityResolver(HospitalDirectory.from_json(DATASET_PATH))
+
+    result = resolver.resolve_specialty(name)
+
+    assert result.status is ResolutionStatus.RESOLVED
+    assert [specialty.id for specialty in result.matches] == [specialty_id]
+
+
+def test_generic_doctor_word_alone_is_not_a_specialty() -> None:
+    resolver = HospitalEntityResolver(HospitalDirectory.from_json(DATASET_PATH))
+
+    assert resolver.resolve_specialty("doctors").status is ResolutionStatus.NOT_FOUND
+
+
+def test_two_specialties_in_one_name_are_ambiguous() -> None:
+    resolver = HospitalEntityResolver(HospitalDirectory.from_json(DATASET_PATH))
+
+    result = resolver.resolve_specialty("ear and heart")
+
+    assert result.status is ResolutionStatus.AMBIGUOUS
+    assert {specialty.id for specialty in result.matches} == {
+        "specialty_cardiology",
+        "specialty_ent",
+    }
