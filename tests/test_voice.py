@@ -107,3 +107,42 @@ def test_empty_message_does_not_resend_the_previous_one() -> None:
 
     assert sent == []
     assert len(history) == 2
+
+
+class GpuLibraryMissing:
+    """A Whisper whose GPU run fails like Colab's missing libcublas."""
+
+    def __init__(self):
+        self.devices = []
+
+    def __call__(self, model_size, *, device, compute_type):
+        self.devices.append((device, compute_type))
+        return self
+
+    def transcribe(self, audio_path, **kwargs):
+        device = self.devices[-1][0]
+
+        def segments():
+            if device != "cpu":
+                raise RuntimeError("Library libcublas.so.12 is not found or cannot be loaded")
+            yield SimpleNamespace(text="hello")
+
+        return segments(), SimpleNamespace(language="en", all_language_probs=[])
+
+
+def test_missing_gpu_libraries_fall_back_to_cpu() -> None:
+    whisper = GpuLibraryMissing()
+    transcriber = WhisperTranscriber(model_factory=whisper)
+
+    assert transcriber.transcribe("clip.wav") == "hello"
+    assert transcriber.transcribe("clip.wav") == "hello"
+    assert whisper.devices == [("auto", "auto"), ("cpu", "int8")]
+
+
+def test_other_errors_are_not_hidden() -> None:
+    class Broken(FakeWhisper):
+        def transcribe(self, audio_path, **kwargs):
+            raise RuntimeError("unreadable file")
+
+    with pytest.raises(RuntimeError, match="unreadable"):
+        WhisperTranscriber(model_factory=Broken()).transcribe("clip.wav")

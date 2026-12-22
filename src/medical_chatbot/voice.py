@@ -7,11 +7,14 @@ Needs ``pip install -e ".[voice]"`` (faster-whisper). The model downloads from
 Hugging Face on first use and runs on CPU or GPU.
 """
 
+import logging
 from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 SUPPORTED_LANGUAGES = ("ar", "en")
 """The chatbot answers in Arabic or English, so speech is read as one of them."""
+
+logger = logging.getLogger(__name__)
 
 
 class SpeechTranscriber(Protocol):
@@ -26,6 +29,10 @@ class WhisperTranscriber:
     Urdu, for example), which produces a transcript in the wrong script. When
     that happens, the recording is transcribed again in whichever of Arabic
     and English Whisper found more likely.
+
+    If the GPU's CUDA libraries are missing (as on some Colab images, where
+    faster-whisper cannot find ``libcublas``), it switches to the CPU once and
+    carries on there.
     """
 
     def __init__(
@@ -57,6 +64,16 @@ class WhisperTranscriber:
         return self._model
 
     def transcribe(self, audio_path: str) -> str:
+        try:
+            return self._transcribe(audio_path)
+        except RuntimeError as exc:
+            if self._device == "cpu" or not _is_gpu_library_error(exc):
+                raise
+            logger.warning("Whisper cannot use the GPU (%s); using the CPU", exc)
+            self._device, self._compute_type, self._model = "cpu", "int8", None
+            return self._transcribe(audio_path)
+
+    def _transcribe(self, audio_path: str) -> str:
         model = self._load()
         segments, info = model.transcribe(audio_path, beam_size=5, vad_filter=True)
         if info.language not in SUPPORTED_LANGUAGES:
@@ -66,6 +83,11 @@ class WhisperTranscriber:
                 audio_path, language=language, beam_size=5, vad_filter=True
             )
         return _join(segment.text for segment in segments)
+
+
+def _is_gpu_library_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return any(name in message for name in ("cublas", "cudnn", "cuda"))
 
 
 def _join(texts: Iterable[str]) -> str:
